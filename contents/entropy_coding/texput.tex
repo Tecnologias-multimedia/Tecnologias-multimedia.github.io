@@ -22,11 +22,22 @@
 
 % El plano de bytes intermedio
 
-% Usando bytes, y tras quantizar, usar ZTC para acortar la longitud de la sequencia de bytes que finalmente codificamos con DEFLATE. Recordemos que si un coeficiente en la subbanda h^i es cero, entonces es basatante probable que todos sus descendientes sean cero también. Hay que tener en cuenta que tendremos que usar filtros DWT que no generen desplazamiento en la fase (filtros simétricos).
+% Usando bytes, y tras quantizar, usar ZTC para acortar la longitud de
+% la sequencia de bytes que finalmente codificamos con
+% DEFLATE. Recordemos que si un coeficiente en la subbanda h^i es
+% cero, entonces es basatante probable que todos sus descendientes
+% sean cero también. Hay que tener en cuenta que tendremos que usar
+% filtros DWT que no generen desplazamiento en la fase (filtros
+% simétricos).
 
 % Algoritmo: Input: enteros de 24 bits.
 
-% 1. Sumar 32768. Todos los coeficientes ahora son positivos (mayores o iguales que 0). El 0 sólo se va a generar si 
+% 1. Aplicar el mapeo zigzag: z = 2x si x >= 0, z = -2x-1 si x < 0
+% (con int32: z = (x << 1) ^ (x >> 31)). Todos los coeficientes ahora
+% son positivos (mayores o iguales que 0), y los de magnitud pequeña
+% siguen generando bytes 00 en los planos más significativos, sea cual
+% sea su signo (sumar un offset, como 2^23, los convertiría en bytes
+% 80 o 7F). El 0 sólo se va a generar si x = 0.
 
 % 2. 
 
@@ -35,53 +46,153 @@
 \section{Description}
 
 The data (entropy) compressor used so far only takes into account that
-the samples (or coefficients, depending on the number of layers used)
+the samples (or coefficients, depending on whether we use the transform(s))
 that, when compressed by byte planes, may contain a significant number
-of zeros, thus increasing the compression rate. Furthermore, we know
+of zeros, thus increasing the compression ratio. Furthermore, we know
 that the coefficients tend towards zero as their frequency increases,
 even without perceptual quantization.
 
 \section{What you have to do?}
 
-Implement an entropy coding algorithm that exploits the fact that,
-starting from a certain coefficient (always beginning with the lowest
-frequencies), and processing the coefficients by byte planes, from a
-certain point onward, all the remaining bytes in that bytes-plane are
-zero. To do this:
+Implement an entropy coding algorithm, based on RLE (Run-Length
+Encoding), that exploits the fact that, starting from a certain
+coefficient (always beginning with the lowest frequencies), and
+processing the coefficients by byte planes, from a certain point
+onward, all the remaining bytes in that bytes-plane are zero. To do
+this:
 
 \begin{enumerate}
-\item Make all coefficients positive by adding a (positive) offset
-  (which must then be subtracted during decoding). The
-  \texttt{00}-bytes of the binary representation of the positive
-  coefficients should continue being \texttt{00}-bytes after this
-  addition.
-\item Using the byte \texttt{FF} as a zero-escape marker, implement this
-  ``byte stuffing'' tecnique:
+\item Make all coefficients non-negative using the
+  \href{https://en.wikipedia.org/wiki/Variable-length_quantity#Zigzag_encoding}{zigzag}
+  mapping
+  \[
+    z = \left\{
+      \begin{array}{ll}
+        2x & \mbox{if}~x\ge 0,\\
+        -2x-1 & \mbox{if}~x<0,
+      \end{array}
+    \right.
+  \]
+  that interleaves positive and negative values ($0\to 0$, $-1\to 1$,
+  $1\to 2$, $-2\to 3$, $2\to 4$, \ldots), and that must be inverted
+  during decoding. Notice that, unlike adding an offset (which, for
+  example, would map $0$ to \texttt{80 00 00} and $-1$ to
+  \texttt{7F FF FF} using 24-bit integers), the zigzag mapping
+  preserves the \texttt{00}-bytes in the most significant byte-planes
+  of the coefficients with small magnitude, independently of their
+  sign:
 \begin{verbatim}
-Example	             Original Data	Stuffed/Encoded Data
--------------------- ------------------ --------------------
-Normal data          [05, 12, 08]       [05, 12, 08]
-Data has the marker  [05, FF, 08]       [05, FF, 01, 08]
-End with zeros       [05, 00, 00, 00]   [05, FF, 00]
-Stuffed data         [05, FF, 01, 08]   [05, FF, 01, 01, 08]
+x      Two's complement  Offset (+2^23)  Zigzag
+------ ----------------- --------------- ---------
+     0 00 00 00          80 00 00        00 00 00
+     5 00 00 05          80 00 05        00 00 0A
+    -1 FF FF FF          7F FF FF        00 00 01
+    -5 FF FF FB          7F FF FB        00 00 09
+   300 00 01 2C          80 01 2C        00 02 58
+  -300 FF FE D4          7F FE D4        00 02 57
+\end{verbatim}
+  Using \texttt{int32} NumPy arrays, the zigzag mapping can be computed
+  as \verb|z = (x << 1) ^ (x >> 31)|, and its inverse as
+  \verb|x = (z >> 1) ^ -(z & 1)|.
+\item Using the byte \texttt{FF} as a zero-escape marker, implement this
+  ``byte stuffing'' technique:
+\begin{verbatim}
+Example                    Original Data    Stuffed/Encoded Data Comment
+-------------------------- ---------------- -------------------- -------------------------------------
+Normal data                [05, 12, 08]     [05, 12, 08]         Neither compression nor expansion :-|
+Data has the marker        [05, FF, 08]     [05, FF, 01, 08]     Expansion :-(
+End with zeros             [05, 00, 00, 00] [05, FF, 00]         Compression :-)
+End with ones (unexpected) [05, 01, 01, 01] [05, 01, 01, 01]     Neither compression nor expansion :-|
+Stuffed data               [05, FF, 01, 08] [05, FF, 01, 01, 08] Expansion :-(
 \end{verbatim}
 Here, the stuffing byte is \texttt{01}. Obviously, the decoded data
-exactly matches the original data.
-\item Encode each byte-plane using DEFLATE.
+should exactly match the original data.
+\item Encode each RLE-encoded byte-plane using DEFLATE.
 \end{enumerate}
 
-Test also other dictionary-based data compressors instead of
+Test also other general-purpose data compressors instead of
 \href{https://docs.python.org/3/library/zlib.html}{\texttt{zlib}}, and
-  compare in speed and compression ratio. Do not modify
-  \verb|DEFLATE_raw.py|.
+compare them in speed and compression ratio. Notice that the
+byte-planes are small (a few KB), so the overhead of the headers and
+the lack of a ``warmed-up'' dictionary can be significant. Some
+alternatives are:
+\begin{enumerate}
+\item \href{https://pypi.org/project/zstandard/}{Zstandard} (also
+  available as \texttt{compression.zstd} since Python 3.14): fast and
+  with a high compression ratio. It allows to train a dictionary with
+  sample data, which is especially useful for small blocks.
+\item \href{https://www.blosc.org/python-blosc2/}{Blosc2}: designed for
+  numerical arrays. Its \emph{shuffle} filter splits the data into
+  byte-planes (or bit-planes) before compressing them with LZ4, Zstd or
+  zlib.
+\item \href{https://pypi.org/project/lz4/}{LZ4}: the fastest, but with
+  a lower compression ratio.
+\item \href{https://pypi.org/project/Brotli/}{Brotli}: high
+  compression ratio, but slow at its highest levels.
+\item \href{https://docs.python.org/3/library/lzma.html}{LZMA} and
+  \href{https://docs.python.org/3/library/bz2.html}{bzip2}: high
+  compression ratio, but probably too slow for real time.
+\item \href{https://pypi.org/project/isal/}{ISA-L}: a faster drop-in
+  replacement of \texttt{zlib} (same DEFLATE format).
+\end{enumerate}
+
+\subsection*{Optional: using a preset dictionary (\texttt{zdict})}
+
+DEFLATE accepts a preset dictionary
+(\href{https://docs.python.org/3/library/zlib.html#zlib.compressobj}{\texttt{zdict}}),
+a sequence of up to 32 KB that both, the compressor and the
+decompressor, load in their sliding window before processing the
+data. Thus, the LZ77 stage can find matches in the dictionary from the
+very first byte of the byte-plane. Notice that:
+\begin{itemize}
+\item The dictionary only helps the LZ77 stage: the Huffman tables are
+  still computed and sent in each block. Therefore, the data must
+  contain \emph{exact} copies of byte sequences of the dictionary
+  (having similar statistics is not enough).
+\item Both ends must use the same dictionary (in raw mode,
+  \texttt{wbits=-15}, no dictionary identifier is transmitted).
+\item Closer matches are cheaper, so the most useful content should be
+  placed at the end of the dictionary.
+\end{itemize}
+In Python:
+\begin{verbatim}
+import zlib
+
+# Compressor: built once, and copied for each byte-plane
+base = zlib.compressobj(9, zlib.DEFLATED, -15, zdict=dictionary)
+c = base.copy()  # avoids processing the dictionary again
+compressed = c.compress(plane) + c.flush()
+
+# Decompressor
+d = zlib.decompressobj(-15, zdict=dictionary)
+plane = d.decompress(compressed) + d.flush()
+\end{verbatim}
+Try (at least) these two alternatives:
+\begin{enumerate}
+\item \textbf{Static dictionaries}: one for each byte-plane, built
+  offline from RLE-encoded byte-planes of some recordings, and shared
+  by both interlocutors. Robust against packet losses.
+\item \textbf{Dynamic dictionaries}: use the same (RLE-encoded)
+  byte-plane of the previous chunk as the dictionary, exploiting the
+  temporal correlation between consecutive chunks. Notice that, if
+  the previous chunk is lost (or arrives late), the current chunk
+  cannot be decoded. Propose (and implement) a solution for this
+  problem (for example, indicating in the header the number of the
+  reference chunk, using an older reference chunk, or sending
+  periodically chunks compressed without a dictionary).
+\end{enumerate}
+Measure the length of the compressed byte-planes with and without
+dictionary, for each byte-plane and as a function of the quantization
+step size.
 
 \section{Deliverables}
 
-A new InterCom layer named \verb|zero_coding.py|. Write the code in a
-notebook, along with an evaluation of this encoding technique.
+A new InterCom layer named \verb|zero_coding.py| (do not modify
+  \verb|DEFLATE_raw.py|.). Write the code in a
+notebook, along with an evaluation of all the encoding techniques you have tested.
 
 \begin{comment}
-  ESCAPE_BYTE = b'\xFF'
+ESCAPE_BYTE = b'\xFF'
 LITERAL_MARKER = b'\xFF\x01'
 ZERO_PAD_MARKER = b'\xFF\x00'
 
@@ -118,7 +229,7 @@ def decode_zero_escape(encoded_data: bytes, target_length: int) -> bytes:
         
     else:
         # No trailing zeros to pad, just unescape the literals
-    return encoded_data.replace(LITERAL_MARKER, ESCAPE_BYTE)
+        return encoded_data.replace(LITERAL_MARKER, ESCAPE_BYTE)
 
 # A 10-byte array with a natural 0xFF and trailing zeros
 original_data = b'\x05\xFF\x10\x00\x00\x00\x00\x00\x00\x00'
@@ -141,8 +252,8 @@ print(f"\nDecoded Matches Original? {decoded == original_data}")
 
 \begin{enumerate}
 \item \href{https://docs.python.org/3/library/zlib.html}{\texttt{zlib} — Compression compatible with \texttt{gzip}}.
-\item \href{https://docs.python.org/3/library/lzma.html}{Compression using the LZMA algorithm}.
-\item \href{https://pypi.org/project/zstandard/}{Python bindings for interfacing with the Zstandard compression library}.
+\item \href{https://www.rfc-editor.org/rfc/rfc1951}{RFC 1951: DEFLATE Compressed Data Format Specification}.
+\item \href{https://www.rfc-editor.org/rfc/rfc8878}{RFC 8878: Zstandard Compression and the \texttt{application/zstd} Media Type}.
 \end{enumerate}
 
 \bibliography{maths,data_compression,DWT,audio_coding}
