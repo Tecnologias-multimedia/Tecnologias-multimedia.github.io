@@ -19,7 +19,7 @@
 
 <h1 class='titleHead'>Entropy Coding in the Subband Domain</h1>
  <div class='author'><a href='https://vicente-gonzalez-ruiz.github.io/'><span class='ecrm-1200'>Vicente González Ruiz</span></a> <span class='ecrm-1200'>&amp; </span><a href='https://hpca.ual.es/~savins/'><span class='ecrm-1200'>Savíns Puertas Martín</span></a></div><br />
-<div class='date'><span class='ecrm-1200'>December 2, 2026</span></div>
+<div class='date'><span class='ecrm-1200'>December 3, 2026</span></div>
    </div>
    
    <h3 class='sectionHead' id='description'><span class='titlemark'>1   </span>   <a id='x1-10001'></a>Description</h3>
@@ -42,12 +42,13 @@ this:
 <li class='enumerate' id='x1-2002x1'>
      <!-- l. 65 --><p class='noindent'>Make all coefficients non-negative using the <a href='https://en.wikipedia.org/wiki/Variable-length_quantity#Zigzag_encoding'>zigzag</a> mapping </p><div class='mathjax-block'>\[ z = \left \{ \begin {array}{ll} 2x &amp; \mbox {if}~x\ge 0,\\ -2x-1 &amp; \mbox {if}~x&lt;0, \end {array} \right . \]</div>
      <!-- l. 76 --><p class='noindent'>that interleaves positive and negative values (<span class='mathjax-inline'>\(0\to 0\)</span>, <span class='mathjax-inline'>\(-1\to 1\)</span>, <span class='mathjax-inline'>\(1\to 2\)</span>, <span class='mathjax-inline'>\(-2\to 3\)</span>, <span class='mathjax-inline'>\(2\to 4\)</span>, …), and that must be
-     inverted during decoding. Notice that, unlike adding an offset (which,
-     for example, would map <span class='mathjax-inline'>\(0\)</span> to <span class='ectt-1000'>80 00 00 </span>and <span class='mathjax-inline'>\(-1\)</span> to <span class='ectt-1000'>7F FF FF </span>using 24-bit
-     integers), the zigzag mapping preserves the <span class='ectt-1000'>00</span>-bytes in the most significant
+     inverted during decoding. Using 24-bit integers, the smallest offset that makes
+     all coefficients non-negative is <span class='mathjax-inline'>\(2^{23}=8388608\)</span> (<span class='ectt-1000'>80 00 00 </span>in hexadecimal), which, for
+     example, would map <span class='mathjax-inline'>\(0\)</span> to <span class='ectt-1000'>80 00 00 </span>and <span class='mathjax-inline'>\(-1\)</span> to <span class='ectt-1000'>7F FF FF</span>. Unlike adding this
                                                                   
 
                                                                   
+     offset, the zigzag mapping preserves the <span class='ectt-1000'>00</span>-bytes in the most significant
      byte-planes of the coefficients with small magnitude, independently of their
      sign:
                                                                   
@@ -64,11 +65,11 @@ this:
         300 00 01 2C          80 01 2C        00 02 58
        -300 FF FE D4          7F FE D4        00 02 57
 </pre>
-     <!-- l. 93 --><p class='nopar'> Using <span class='ectt-1000'>int32 </span>NumPy arrays, the zigzag mapping can be computed as
+     <!-- l. 94 --><p class='nopar'> Using <span class='ectt-1000'>int32 </span>NumPy arrays, the zigzag mapping can be computed as
      <span class='obeylines-h'><code class='verb'>z = (x &lt;&lt; 1) ^ (x &gt;&gt; 31)</code></span>, and its inverse as <span class='obeylines-h'><code class='verb'>x = (z &gt;&gt; 1) ^ -(z &amp; 1)</code></span>.
      </p></li>
 <li class='enumerate' id='x1-2004x2'>
-     <!-- l. 97 --><p class='noindent'>Using the byte <span class='ectt-1000'>FF </span>as a zero-escape marker, implement this “byte stuffing”
+     <!-- l. 98 --><p class='noindent'>Using the byte <span class='ectt-1000'>FF </span>as a zero-escape marker, implement this “byte stuffing”
      technique:
                                                                   
 
@@ -83,11 +84,14 @@ this:
      End with ones (unexpected) [05, 01, 01, 01] [05, 01, 01, 01]     Neither compression nor expansion :-|
      Stuffed data               [05, FF, 01, 08] [05, FF, 01, 01, 08] Expansion :-(
 </pre>
-     <!-- l. 107 --><p class='nopar'> Here, the stuffing byte is <span class='ectt-1000'>01</span>. Obviously, the decoded data should exactly match
-     the original data.
+     <!-- l. 108 --><p class='nopar'> Since <span class='ectt-1000'>FF </span>is used as a marker (<span class='ectt-1000'>FF 00 </span>means “zeros until the end of the
+     byte-plane”), an <span class='ectt-1000'>FF </span>that appears in the data would be confused with it during
+     decoding, so the stuffing byte <span class='ectt-1000'>01 </span>is appended after it (<span class='ectt-1000'>FF 01</span>) to indicate that it
+     is a literal <span class='ectt-1000'>FF</span>. Obviously, the decoded data should exactly match the original
+     data.
      </p></li>
 <li class='enumerate' id='x1-2006x3'>Encode each RLE-encoded byte-plane using DEFLATE.</li></ol>
-<!-- l. 113 --><p class='indent'>   Test also other general-purpose data compressors instead of <a href='https://docs.python.org/3/library/zlib.html'><span class='ectt-1000'>zlib</span></a>, and compare
+<!-- l. 118 --><p class='indent'>   Test also other general-purpose data compressors instead of <a href='https://docs.python.org/3/library/zlib.html'><span class='ectt-1000'>zlib</span></a>, and compare
 them in speed and compression ratio. Notice that the byte-planes are small (a few
 KB), so the overhead of the headers and the lack of a “warmed-up” dictionary can be
 significant. Some alternatives are:
@@ -113,7 +117,7 @@ significant. Some alternatives are:
 <li class='enumerate' id='x1-2018x6'><a href='https://pypi.org/project/isal/'>ISA-L</a>: a faster drop-in replacement of <span class='ectt-1000'>zlib </span>(same DEFLATE format).</li></ol>
    
    <h4 class='likesubsectionHead' id='optional-using-a-preset-dictionary-zdict'>  <a id='x1-3000'></a>Optional: using a preset dictionary (<span class='ectt-1000'>zdict</span>)</h4>
-<!-- l. 141 --><p class='noindent'>DEFLATE accepts a preset dictionary (<a href='https://docs.python.org/3/library/zlib.html#zlib.compressobj'><span class='ectt-1000'>zdict</span></a>), a sequence of up to 32 KB that both,
+<!-- l. 146 --><p class='noindent'>DEFLATE accepts a preset dictionary (<a href='https://docs.python.org/3/library/zlib.html#zlib.compressobj'><span class='ectt-1000'>zdict</span></a>), a sequence of up to 32 KB that both,
 the compressor and the decompressor, load in their sliding window before processing
 the data. Thus, the LZ77 stage can find matches in the dictionary from the very first
 byte of the byte-plane. Notice that: </p>
@@ -128,7 +132,7 @@ byte of the byte-plane. Notice that: </p>
      </li>
      <li class='itemize'>Closer matches are cheaper, so the most useful content should be placed
      at the end of the dictionary.</li></ul>
-<!-- l. 157 --><p class='noindent'>In Python:
+<!-- l. 162 --><p class='noindent'>In Python:
                                                                   
 
                                                                   
@@ -145,7 +149,7 @@ compressed = c.compress(plane) + c.flush()
 d = zlib.decompressobj(-15, zdict=dictionary)
 plane = d.decompress(compressed) + d.flush()
 </pre>
-<!-- l. 169 --><p class='nopar'> Try (at least) these two alternatives:
+<!-- l. 174 --><p class='nopar'> Try (at least) these two alternatives:
      </p><ol class='enumerate1'>
 <li class='enumerate' id='x1-3002x1'><span class='ecbx-1000'>Static   dictionaries</span>:   one   for   each   byte-plane,   built   offline   from
      RLE-encoded  byte-planes  of  some  recordings,  and  shared  by  both
@@ -158,12 +162,12 @@ plane = d.decompress(compressed) + d.flush()
      implement) a solution for this problem (for example, indicating in the
      header the number of the reference chunk, using an older reference chunk,
      or sending periodically chunks compressed without a dictionary).</li></ol>
-<!-- l. 184 --><p class='noindent'>Measure the length of the compressed byte-planes with and without dictionary, for each
+<!-- l. 189 --><p class='noindent'>Measure the length of the compressed byte-planes with and without dictionary, for each
 byte-plane and as a function of the quantization step size.
    
 </p>
    <h3 class='sectionHead' id='deliverables'><span class='titlemark'>3   </span>   <a id='x1-40003'></a>Deliverables</h3>
-<!-- l. 190 --><p class='noindent'>A new InterCom layer named <span class='obeylines-h'><code class='verb'>zero_coding.py</code></span> (do not modify <span class='obeylines-h'><code class='verb'>DEFLATE_raw.py</code></span>.).
+<!-- l. 195 --><p class='noindent'>A new InterCom layer named <span class='obeylines-h'><code class='verb'>zero_coding.py</code></span> (do not modify <span class='obeylines-h'><code class='verb'>DEFLATE_raw.py</code></span>.).
 Write the code in a notebook, along with an evaluation of all the encoding techniques
 you have tested.
    
@@ -172,7 +176,7 @@ you have tested.
                                                                   
 </p>
    <h3 class='sectionHead' id='resources'><span class='titlemark'>4   </span>   <a id='x1-50004'></a>Resources</h3>
-<!-- l. 253 --><p class='noindent'>
+<!-- l. 258 --><p class='noindent'>
      </p><ol class='enumerate1'>
 <li class='enumerate' id='x1-5002x1'><a href='https://docs.python.org/3/library/zlib.html'><span class='ectt-1000'>zlib </span>— Compression compatible with <span class='ectt-1000'>gzip</span></a>.
      </li>

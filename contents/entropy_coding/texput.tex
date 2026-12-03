@@ -75,12 +75,13 @@ this:
   \]
   that interleaves positive and negative values ($0\to 0$, $-1\to 1$,
   $1\to 2$, $-2\to 3$, $2\to 4$, \ldots), and that must be inverted
-  during decoding. Notice that, unlike adding an offset (which, for
-  example, would map $0$ to \texttt{80 00 00} and $-1$ to
-  \texttt{7F FF FF} using 24-bit integers), the zigzag mapping
-  preserves the \texttt{00}-bytes in the most significant byte-planes
-  of the coefficients with small magnitude, independently of their
-  sign:
+  during decoding. Using 24-bit integers, the smallest offset that
+  makes all coefficients non-negative is $2^{23}=8388608$
+  (\texttt{80 00 00} in hexadecimal), which, for example, would map
+  $0$ to \texttt{80 00 00} and $-1$ to \texttt{7F FF FF}. Unlike
+  adding this offset, the zigzag mapping preserves the
+  \texttt{00}-bytes in the most significant byte-planes of the
+  coefficients with small magnitude, independently of their sign:
 \begin{verbatim}
 x      Two's complement  Offset (+2^23)  Zigzag
 ------ ----------------- --------------- ---------
@@ -105,7 +106,11 @@ End with zeros             [05, 00, 00, 00] [05, FF, 00]         Compression :-)
 End with ones (unexpected) [05, 01, 01, 01] [05, 01, 01, 01]     Neither compression nor expansion :-|
 Stuffed data               [05, FF, 01, 08] [05, FF, 01, 01, 08] Expansion :-(
 \end{verbatim}
-Here, the stuffing byte is \texttt{01}. Obviously, the decoded data
+Since \texttt{FF} is used as a marker (\texttt{FF 00} means ``zeros
+until the end of the byte-plane''), an \texttt{FF} that appears in the
+data would be confused with it during decoding, so the stuffing byte
+\texttt{01} is appended after it (\texttt{FF 01}) to indicate that it
+is a literal \texttt{FF}. Obviously, the decoded data
 should exactly match the original data.
 \item Encode each RLE-encoded byte-plane using DEFLATE.
 \end{enumerate}
