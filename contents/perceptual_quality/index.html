@@ -19,44 +19,333 @@
 
 <h1 class='titleHead'>Perceptual Quality Index</h1>
  <div class='author'><a href='https://vicente-gonzalez-ruiz.github.io/'><span class='ecrm-1200'>Vicente González Ruiz</span></a> <span class='ecrm-1200'>&amp; </span><a href='https://hpca.ual.es/~savins/'><span class='ecrm-1200'>Savins Puertas Martín</span></a> <span class='ecrm-1200'>&amp; </span><a href='https://www.ual.es/persona/555355505557525189'><span class='ecrm-1200'>Juan José Moreno Riado</span></a></div><br />
-<div class='date'><span class='ecrm-1200'>November 15, 2026</span></div>
+<div class='date'><span class='ecrm-1200'>December 8, 2026</span></div>
    </div>
 <!-- l. 8 --><p class='indent'>   When evaluating audio compressed with a perceptual (lossy) codec, you typically
-want objective metrics that correlate well with human hearing, not just signal
-difference.
+want objective metrics that correlate well with human hearing, not just with the
+signal difference. For example, two reconstructions with the same MSE (Mean Square
+Error) can sound very different: if the quantization noise lies below the (static or
+dynamic) Threshold of Hearing (ToH) it will be inaudible, but if it is concentrated in
+the frequencies where our ear is most sensitive, it will be clearly perceived
+<span class='cite'>[<a href='#Xbosi2003intro'>1</a>]</span>. In this milestone, you will define a Perceptual Quality Index (PQI), a
+number in <span class='mathjax-inline'>\([0,1]\)</span> that measures the perceived quality of the audio reconstructed by
+InterCom (<span class='mathjax-inline'>\(1\)</span> meaning maximum quality), and you will show it in InterCom,
+next to the RMSE (Root Mean Square Error) and the SNR (Signal-to-Noise
+Ratio).
    
 </p>
-   <h3 class='sectionHead' id='peaq-itur-bs1387'><span class='titlemark'>1   </span>   <a id='x1-10001'></a>PEAQ — ITU-R BS.1387</h3>
-<!-- l. 14 --><p class='noindent'>ITU-R BS.1387 is an international audio quality assessment standard established by
-the International Telecommunication Union Radiocommunication Sector. Commonly
-known as PEAQ (Perceptual Evaluation of Audio Quality), it defines objective
-methods to predict perceived sound quality of audio codecs and broadcast systems. It
-is widely used for testing perceptual audio coders such as MP3, AAC, and
-others.
-   
-</p>
-   <h3 class='sectionHead' id='deliverables'><span class='titlemark'>2   </span>   <a id='x1-20002'></a>Deliverables</h3>
-<!-- l. 24 --><p class='noindent'>Implement a Python module named <span class='obeylines-h'><code class='verb'>PQI.py</code></span> that input two sequences of audio
-samples <span class='mathjax-inline'>\(A\)</span> and <span class='mathjax-inline'>\(B\)</span> and output a floating point number between 0 and 1 indicating a
-Perceptual Quality Index (PQI). 1 should indicate a perfect (numerical) match
-between <span class='mathjax-inline'>\(A\)</span> and <span class='mathjax-inline'>\(B\)</span>, and with 0 that <span class='mathjax-inline'>\(A\)</span> and <span class='mathjax-inline'>\(B\)</span> are different random sequences. The
-PQI should take into consideration the perceptive features of the human
-beings.
-   
-</p>
-   <h3 class='sectionHead' id='resources'><span class='titlemark'>3   </span>   <a id='x1-30003'></a>Resources</h3>
+   <h3 class='sectionHead' id='an-example-peaq-itur-bs1387'><span class='titlemark'>1   </span>   <a id='x1-10001'></a>An example: PEAQ — ITU-R BS.1387</h3>
+<!-- l. 24 --><p class='noindent'>ITU-R BS.1387 <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>]</span> is an international audio quality assessment standard established
+by the International Telecommunication Union Radiocommunication Sector.
+Commonly known as PEAQ (Perceptual Evaluation of Audio Quality), it defines
+objective methods to predict the perceived sound quality of audio codecs and
+broadcast systems. It is widely used for testing perceptual audio coders such as MP3,
+AAC, and others <span class='cite'>[<a href='#Xbosi2003intro'>1</a>]</span>.
+</p><!-- l. 33 --><p class='indent'>   PEAQ compares a reference signal (the original audio) with a test signal (the
+decoded audio) in three steps <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>, <a href='#Xthiede2000PEAQ'>5</a>]</span>:
+     </p><ol class='enumerate1'>
+<li class='enumerate' id='x1-1002x1'><span class='ecbx-1000'>Ear model</span>. Both signals are processed by a model of the peripheral
+     auditory system (FFT-based in the <span class='ecti-1000'>Basic </span>version, and FFT plus a filter
+     bank in the <span class='ecti-1000'>Advanced </span>version) that maps them to <a href='https://en.wikipedia.org/wiki/Bark_scale'>a perceptual frequency
                                                                   
 
                                                                   
-<!-- l. 33 --><p class='noindent'>
+     scale</a>, applies the frequency response of the outer and middle ear <span class='cite'>[<a href='#Xvruiz__HAS'>3</a>]</span>, and
+     models <a href='https://tecnologias-multimedia.github.io/contents/simultaneous_masking/'>simultaneous</a> and <a href='https://en.wikipedia.org/wiki/Auditory_masking#Temporal_masking'>temporal</a> masking <span class='cite'>[<a href='#XW-temporal_masking'>6</a>]</span>.
+     </li>
+<li class='enumerate' id='x1-1004x2'><span class='ecbx-1000'>Model Output Variables (MOVs)</span>. A set of features (11 in the Basic
+     version and 5 in the Advanced one) is computed by comparing the internal
+     representations  of  both  signals,  for  example,  the  Noise-to-Mask  Ratio
+     (NMR) <span class='cite'>[<a href='#Xbrandenburg1987NMR'>2</a>]</span> (see also <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>, Annex 1, Attachment 4, §4.2]</span>), the loudness of
+     the distortion, or changes in the bandwidth.
+     </li>
+<li class='enumerate' id='x1-1006x3'><span class='ecbx-1000'>Cognitive model</span>. A small neural network, trained with the results of
+     listening tests, maps the MOVs to a single number called the Objective
+     Difference Grade (ODG), which ranges from <span class='mathjax-inline'>\(0\)</span> (imperceptible difference) to
+     <span class='mathjax-inline'>\(-4\)</span> (very annoying difference).</li></ol>
+<!-- l. 59 --><p class='indent'>   Notice that PEAQ was designed for signals sampled at 48 kHz, while InterCom
+usually works at 44.1 kHz.
+   
+</p>
+   <h3 class='sectionHead' id='a-simpler-alternative-the-noisetomask-ratio'><span class='titlemark'>2   </span>   <a id='x1-20002'></a>A simpler alternative: the Noise-to-Mask Ratio</h3>
+<!-- l. 65 --><p class='noindent'>You do not need to implement the whole PEAQ standard to measure the PQI. A
+simpler (but still perceptual) metric can be built by reusing the work done in the
+previous milestones: <a href='https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/'>Perceptual Coding Considering the Threshold of Hearing</a> and
+<a href='https://tecnologias-multimedia.github.io/contents/simultaneous_masking/'>Simultaneous Masking</a>. The idea is the following:
      </p><ol class='enumerate1'>
-<li class='enumerate' id='x1-3002x1'><a href='https://pypi.org/project/peaq-py/'><span class='ectt-1000'>peak-py</span></a>.
+<li class='enumerate' id='x1-2002x1'>Let <span class='mathjax-inline'>\(\mathbf {A}\)</span> be the reference signal (the original audio) and <span class='mathjax-inline'>\(\mathbf {B}\)</span> the test signal (the
+     decoded audio), and consider the error (noise) signal <span class='mathjax-inline'>\(\mathbf {E} = \mathbf {B} - \mathbf {A}\)</span>, i.e., any difference
+     between both signals. In InterCom, <span class='mathjax-inline'>\(\mathbf {E}\)</span> is mainly the quantization noise (and,
+     to a lesser extent, the rounding errors of the transforms). Notice that this
+     approach assumes that the distortion behaves as an additive noise. Some
+     differences produce a large <span class='mathjax-inline'>\(\mathbf {E}\)</span> but are hardly audible, such as a delay (for
+     this reason, <span class='mathjax-inline'>\(\mathbf {A}\)</span> and <span class='mathjax-inline'>\(\mathbf {B}\)</span> are supposed to be aligned) or a small change of gain
+     (for example, if <span class='mathjax-inline'>\(\mathbf {B}=0.9\mathbf {A}\)</span>, then <span class='mathjax-inline'>\(\mathbf {E}=-0.1\mathbf {A}\)</span>, which is probably masked by <span class='mathjax-inline'>\(\mathbf {A}\)</span>).
      </li>
-<li class='enumerate' id='x1-3004x2'><a href='https://github.com/google/visqol'><span class='ectt-1000'>visqol</span></a>.
+                                                                  
+
+                                                                  
+<li class='enumerate' id='x1-2004x2'>For each chunk (in InterCom, the audio is already split into chunks),
+     decompose <span class='mathjax-inline'>\(\mathbf {A}\)</span> and <span class='mathjax-inline'>\(\mathbf {E}\)</span> into <span class='mathjax-inline'>\(S\)</span> subbands (for example, with the WPT used in
+     InterCom, or with the MDCT that you implemented in the milestone
+     <a href='https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/'>Perceptual Coding Considering the Threshold of Hearing</a>).
      </li>
-<li class='enumerate' id='x1-3006x3'><a href='https://pypi.org/project/pesq/'>PESQ (Perceptual Evaluation of Speech Quality)</a>.
+<li class='enumerate' id='x1-2006x3'>For each chunk <span class='mathjax-inline'>\(c\)</span> and subband <span class='mathjax-inline'>\(s\)</span>, compute the power of the noise <span class='mathjax-inline'>\(N_{c,s}\)</span> and the
+     masking threshold <span class='mathjax-inline'>\(M_{c,s}\)</span> (the ToH raised by the simultaneous masking produced
+     by <span class='mathjax-inline'>\(\mathbf {A}\)</span>). Notice that the ToH is expressed in dB SPL (Sound Pressure Level),
+     while the samples are digital values without an acoustic level. Therefore,
+     you must assume (and state in your notebook) the SPL that corresponds to
+     the maximum amplitude of an <span class='obeylines-h'><code class='verb'>np.int16</code></span> sample (for example, a full-scale
+     sinusoid reproduced at 96 dB SPL). The PQI depends on this assumption:
+     the louder the playback level, the more audible the noise.
      </li>
-<li class='enumerate' id='x1-3008x4'><a href='https://librosa.org/'><span class='ectt-1000'>librosa</span></a>.</li></ol>
+<li class='enumerate' id='x1-2008x4'>
+     <!-- l. 100 --><p class='noindent'>Compute the NMR </p><div class='mathjax-env mathjax-equation'>\begin{equation} \text {NMR}_{c,s} = \frac {N_{c,s}}{M_{c,s}}. \end{equation}</div>
+<a id='x1-2009r1'></a>
+     <!-- l. 104 --><p class='noindent'>The noise is inaudible when <span class='mathjax-inline'>\(\text {NMR}_{c,s} &lt; 1\)</span> (0 dB).
+     </p></li>
+<li class='enumerate' id='x1-2011x5'>
+     <!-- l. 105 --><p class='noindent'>Map the NMRs to <span class='mathjax-inline'>\([0,1]\)</span>, for example, with </p><div class='mathjax-env mathjax-equation'>\begin{equation} \text {PQI} = \frac {1}{C\,S}\sum _{c=1}^{C}\sum _{s=1}^{S} \frac {1}{1 + \text {NMR}_{c,s}} = \frac {1}{C\,S}\sum _{c=1}^{C}\sum _{s=1}^{S} \frac {M_{c,s}}{M_{c,s} + N_{c,s}}, \label {eq:PQI} \end{equation}</div>
+<a id='x1-2012r2'></a>
+     <!-- l. 113 --><p class='noindent'>where <span class='mathjax-inline'>\(C\)</span> is the number of chunks. Notice that if <span class='mathjax-inline'>\(\mathbf {A}=\mathbf {B}\)</span> then <span class='mathjax-inline'>\(N_{c,s}=0\)</span> and <span class='mathjax-inline'>\(\text {PQI}=1\)</span>, that if the noise is
+     just at the masking threshold, the contribution of the subband is <span class='mathjax-inline'>\(0.5\)</span>, and that if
+     the noise is much louder than the mask, the contribution tends to <span class='mathjax-inline'>\(0\)</span>. In the
+     InterCom layer that you have to develop (see Section <a href='#deliverables'>3<!-- tex4ht:ref: sec:deliverables  --></a>), the PQI is computed
+     for each chunk (i.e., <span class='mathjax-inline'>\(C=1\)</span>), and the resulting values are averaged in each cycle, as is
+     done with the RMSE and the SNR.</p></li></ol>
+<!-- l. 122 --><p class='noindent'>Equation <a href='#x1-2012r2'>2<!-- tex4ht:ref: eq:PQI  --></a> is only a suggestion. You can propose (and justify) a different mapping or a
+different way of combining the subbands and the chunks (for example, giving more
+weight to the worst chunks, because listeners tend to remember the most annoying
+artifacts).
+   
+                                                                  
+
+                                                                  
+</p>
+   <h4 class='subsectionHead' id='expected-behavior'><span class='titlemark'>2.1   </span>   <a id='x1-30002.1'></a>Expected behavior</h4>
+<!-- l. 130 --><p class='noindent'>Whatever method you use, the PQI is a floating point number in <span class='mathjax-inline'>\([0,1]\)</span> that should
+satisfy:
+     </p><ol class='enumerate1'>
+<li class='enumerate' id='x1-3002x1'><span class='mathjax-inline'>\(\text {PQI}=1\)</span> when <span class='mathjax-inline'>\(\mathbf {B}=\mathbf {A}\)</span> (numerical match, maximum quality).
+     </li>
+<li class='enumerate' id='x1-3004x2'>If the quantization noise is below the masking threshold in all the subbands
+     (a perceptually <span class='ecti-1000'>transparent </span>reconstruction), then the PQI should be close
+     to <span class='mathjax-inline'>\(1\)</span>.
+     </li>
+<li class='enumerate' id='x1-3006x3'>The PQI should decrease (monotonically) as the quantization step size
+     increases.
+     </li>
+<li class='enumerate' id='x1-3008x4'>For the same noise power (the same MSE), the PQI should depend on how
+     the noise is distributed in frequency: it should decrease less (i.e., be higher)
+     when the noise falls where it is less audible, that is, where the masking
+     threshold (the ToH raised by the masking produced by <span class='mathjax-inline'>\(\mathbf {A}\)</span>) is higher. For
+     example, when <span class='mathjax-inline'>\(\mathbf {A}\)</span> produces little masking (e.g., silence or a quiet passage),
+     low-level noise placed above 16 kHz, where the ToH is very high, should
+     yield a higher PQI than the same noise placed at 2–5 kHz, where the ear
+     is most sensitive. Notice, however, that this result depends on <span class='mathjax-inline'>\(\mathbf {A}\)</span> and on
+     the noise level. For example, if <span class='mathjax-inline'>\(\mathbf {A}\)</span> is a loud 3.5 kHz tone (say, 90 dB SPL),
+     the masking threshold around 3.5 kHz can rise to approximately 75 dB
+     SPL. Then, a noise of 70 dB SPL placed at 2–5 kHz would be masked
+     (inaudible), while the same noise placed above 16 kHz, where <span class='mathjax-inline'>\(\mathbf {A}\)</span> produces no
+     masking and the ToH is <span class='mathjax-inline'>\(\approx 66\)</span> dB SPL, would be audible. In this case, the PQI
+     should be higher when the noise is placed at 2–5 kHz. This is precisely
+     what a non-perceptual metric, such as the SNR, cannot capture.
+     </li>
+<li class='enumerate' id='x1-3010x5'>If <span class='mathjax-inline'>\(\mathbf {A}\)</span> and <span class='mathjax-inline'>\(\mathbf {B}\)</span> are perceptually unrelated (for example, a song and silence), then
+     the PQI should be close to <span class='mathjax-inline'>\(0\)</span>.</li></ol>
+   
+   <h3 class='sectionHead' id='deliverables'><span class='titlemark'>3   </span>   <a id='x1-40003'></a>Deliverables</h3>
+   
+   <h4 class='subsectionHead' id='a-new-intercom-layer'><span class='titlemark'>3.1   </span>   <a id='x1-50003.1'></a>A new InterCom layer</h4>
+<!-- l. 167 --><p class='noindent'>Write a new InterCom layer, in a Python module named <span class='obeylines-h'><code class='verb'>PQI.py</code></span>, that computes the
+PQI of the played audio (<span class='mathjax-inline'>\(\mathbf {B}\)</span>) with respect to the recorded audio (<span class='mathjax-inline'>\(\mathbf {A}\)</span>), and that shows it
+when the parameter <span class='obeylines-h'><code class='verb'>--show_stats</code></span> is used. The layer should satisfy the following
+requirements:
+     </p><ol class='enumerate1'>
+<li class='enumerate' id='x1-5002x1'>It must extend the most advanced coding layer that you have developed
+     in  the  previous  milestones  (for  example,  <span class='obeylines-h'><code class='verb'>ToH_WPT_coding.py</code></span>,  or  your
+     <span class='obeylines-h'><code class='verb'>simultaneous_masking.py</code></span>). Following the InterCom conventions, define
+     two  classes:  <span class='obeylines-h'><code class='verb'>PQI</code></span>,  which  does  not  need  to  add  anything  to  its  parent
+     class  (the  PQI  is  only  computed  when  the  statistics  are  shown),  and
+     <span class='obeylines-h'><code class='verb'>PQI__verbose</code></span>, which computes and shows the PQI.
+     </li>
+<li class='enumerate' id='x1-5004x2'>The class <span class='obeylines-h'><code class='verb'>BR_Control_No__verbose</code></span> (in <span class='obeylines-h'><code class='verb'>BR_control_no.py</code></span>), from which
+     all the coding layers inherit, already computes the RMSE and the SNR
+     between  each  recorded  chunk  (<span class='mathjax-inline'>\(\mathbf {A}\)</span>)  and  the  corresponding  played  chunk
+     (<span class='mathjax-inline'>\(\mathbf {B}\)</span>)  in  its  method  <span class='obeylines-h'><code class='verb'>compute()</code></span>,  and  shows  them  in  each  cycle.  Use  the
+     same  approach:  override  <span class='obeylines-h'><code class='verb'>compute()</code></span> to  compute  the  PQI  of  each  pair
+     of  chunks,  and  then  call  <span class='obeylines-h'><code class='verb'>super().compute()</code></span> to  compute  the  RMSE
+     and the SNR. Notice that <span class='obeylines-h'><code class='verb'>super().compute()</code></span> removes the chunks from
+     the  queues  where  they  are  stored  (<span class='obeylines-h'><code class='verb'>self.original_chunks</code></span> for  <span class='mathjax-inline'>\(\mathbf {A}\)</span>  and
+     <span class='obeylines-h'><code class='verb'>self.received_chunks</code></span> for <span class='mathjax-inline'>\(\mathbf {B}\)</span>), and therefore, you must read them before
+     calling it, without removing them (using <span class='obeylines-h'><code class='verb'>self.original_chunks[0]</code></span> and
+     <span class='obeylines-h'><code class='verb'>self.received_chunks[0]</code></span>,  if  both  queues  are  not  empty;  otherwise,
+     do   not   compute   the   PQI   for   that   chunk).   The   queues   already
+     pair  each  recorded  chunk  with  the  corresponding  played  chunk,  so
+     you  do  not  need  to  align  <span class='mathjax-inline'>\(\mathbf {A}\)</span>  and  <span class='mathjax-inline'>\(\mathbf {B}\)</span>.  Override  also  <span class='obeylines-h'><code class='verb'>cycle_feedback()</code></span>,
+     <span class='obeylines-h'><code class='verb'>stats()</code></span>, <span class='obeylines-h'><code class='verb'>first_line()</code></span>, <span class='obeylines-h'><code class='verb'>second_line()</code></span>, <span class='obeylines-h'><code class='verb'>separator()</code></span>, <span class='obeylines-h'><code class='verb'>averages()</code></span>, and
+     <span class='obeylines-h'><code class='verb'>print_final_averages()</code></span> to show the PQI (one value per channel) next
+     to the RMSE and the SNR.
+                                                                  
+
+                                                                  
+     </li>
+<li class='enumerate' id='x1-5006x3'>The recorded chunks (<span class='mathjax-inline'>\(\mathbf {A}\)</span>) are NumPy arrays of <span class='obeylines-h'><code class='verb'>np.int16</code></span> samples, while the
+     played chunks (<span class='mathjax-inline'>\(\mathbf {B}\)</span>) can be of a wider integer type (for example, <span class='obeylines-h'><code class='verb'>np.int32</code></span>
+     in the layers that use <span class='obeylines-h'><code class='verb'>stereo_MST_coding_32.py</code></span>), although their values
+     are                          in                          the                          same
+     range. Both have shape <span class='obeylines-h'><code class='verb'>(frames_per_chunk, number_of_channels)</code></span> (by
+     default,  <span class='obeylines-h'><code class='verb'>minimal.args.number_of_channels</code></span> is  2).  Convert  them  to
+     floating  point  (for  example,  with  <span class='obeylines-h'><code class='verb'>.astype(np.double)</code></span>,  as  <span class='obeylines-h'><code class='verb'>compute()</code></span>
+     does) before computing powers. The sampling frequency, which is needed
+     to  know  the  frequency  of  each  subband  (and  therefore,  the  ToH),  is
+     <span class='obeylines-h'><code class='verb'>minimal.args.frames_per_second</code></span>.
+     </li>
+<li class='enumerate' id='x1-5008x4'>Notice that <span class='mathjax-inline'>\(\mathbf {A}\)</span> and <span class='mathjax-inline'>\(\mathbf {B}\)</span> correspond to the same audio only if InterCom sends
+     the chunks to itself, which is the default behavior (the destination address
+     is <span class='obeylines-h'><code class='verb'>localhost</code></span>). Use the parameter <span class='obeylines-h'><code class='verb'>-q</code></span> to control the quantization step size
+     (and therefore, the distortion <span class='mathjax-inline'>\(\mathbf {E}\)</span>), and the parameter <span class='obeylines-h'><code class='verb'>-f</code></span> to use an audio file
+     instead of the microphone, so that your experiments are reproducible.
+     </li>
+<li class='enumerate' id='x1-5010x5'>The computation of the PQI should not cause interruptions in the audio
+     playback. If it is too slow to be computed in the audio callback, compute
+     it in a separate thread or process.</li></ol>
+   
+   <h4 class='subsectionHead' id='notebook'><span class='titlemark'>3.2   </span>   <a id='x1-60003.2'></a>Notebook</h4>
+<!-- l. 225 --><p class='noindent'>Write the layer, explain it, and evaluate it in a notebook named <span class='obeylines-h'><code class='verb'>PQI.ipynb</code></span>. The
+module <span class='obeylines-h'><code class='verb'>PQI.py</code></span> must be generated from one of the cells of the notebook, using the
+magic command <span class='obeylines-h'><code class='verb'>%%writefile PQI.py</code></span>. The notebook should include, at
+least:
+     </p><ol class='enumerate1'>
+<li class='enumerate' id='x1-6002x1'>A  description  of  the  perceptual  model  used  (ToH,  masking,  subband
+     decomposition,  and  mapping  to  <span class='mathjax-inline'>\([0,1]\)</span>),  including  the  SPL  that  you  have
+     assumed for the maximum amplitude of a sample, and a justification of
+     why your model satisfies properties 4 and 5 of Section <a href='#expected-behavior'>2.1<!-- tex4ht:ref: sec:expected  --></a>.
+                                                                  
+
+                                                                  
+     </li>
+<li class='enumerate' id='x1-6004x2'>The cell that writes <span class='obeylines-h'><code class='verb'>PQI.py</code></span>.
+     </li>
+<li class='enumerate' id='x1-6006x3'>The results (shown by <span class='obeylines-h'><code class='verb'>--show_stats</code></span>) of running the layer with real audio
+     (speech and music, using <span class='obeylines-h'><code class='verb'>-f</code></span>) and different quantization step sizes (<span class='obeylines-h'><code class='verb'>-q</code></span>),
+     checking properties 1–3 of Section <a href='#expected-behavior'>2.1<!-- tex4ht:ref: sec:expected  --></a>. Notice that, even with the smallest
+     quantization step size, <span class='mathjax-inline'>\(\mathbf {B}\)</span> is not exactly <span class='mathjax-inline'>\(\mathbf {A}\)</span> (the coefficients of the transforms are
+     rounded and some layers, such as <span class='obeylines-h'><code class='verb'>ToH_WPT_coding.py</code></span>, use quantization
+     step sizes larger than the one specified with <span class='obeylines-h'><code class='verb'>-q</code></span>), and therefore, properties
+     1 and 2 can only be checked approximately: with the smallest quantization
+     step size, the PQI should be close to <span class='mathjax-inline'>\(1\)</span>.
+     </li>
+<li class='enumerate' id='x1-6008x4'>A  comparison  between  the  PQI  and  the  SNR  (both  are  shown  by
+     <span class='obeylines-h'><code class='verb'>--show_stats</code></span>) for different quantization step sizes (<span class='obeylines-h'><code class='verb'>-q</code></span>). Do both metrics
+     evolve  in  the  same  way?  Discuss  the  differences,  listening  to  the
+     reconstructed audio.
+     </li>
+<li class='enumerate' id='x1-6010x5'>Rate/Distortion curves (bit-rate vs. PQI, using the bit-rate also shown
+     by <span class='obeylines-h'><code class='verb'>--show_stats</code></span>) of the layer that you have extended, using different
+     quantization step sizes.
+     </li>
+<li class='enumerate' id='x1-6012x6'>Optionally, a comparison of your PQI with one of the reference tools listed
+     in Section <a href='#resources'>4<!-- tex4ht:ref: sec:resources  --></a> (for example, the ODG of PEAQ, or the MOS of ViSQOL),
+     computing the correlation between both metrics for a set of reconstructions
+     generated by InterCom (for this, you will need to store <span class='mathjax-inline'>\(\mathbf {A}\)</span> and <span class='mathjax-inline'>\(\mathbf {B}\)</span> in WAV
+     files).</li></ol>
+   
+   <h3 class='sectionHead' id='resources'><span class='titlemark'>4   </span>   <a id='x1-70004'></a>Resources</h3>
+<!-- l. 264 --><p class='noindent'>
+                                                                  
+
+                                                                  
+     </p><ol class='enumerate1'>
+<li class='enumerate' id='x1-7002x1'><a href='https://www.itu.int/rec/R-REC-BS.1387/en'>Recommendation   ITU-R   BS.1387-2</a>   <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>]</span>:   the   standard   itself,   freely
+     downloadable  (in  PDF  and  Word  formats,  and  in  several  languages,
+     including  Spanish).  Annex 1  gives  an  overview  of  the  method,  and
+     Annex 2  describes  in  detail  (with  pseudocode  and  constants)  the  ear
+     models,  the  computation  of  the  MOVs,  and  the  neural  network  that
+     outputs the ODG. Notice that the standard warns that its implementation
+     may involve patented technology.
+     </li>
+<li class='enumerate' id='x1-7004x2'><a href='https://www.itu.int/rec/R-REC-BS.1387-1-200111-S/en'>Conformance test items of PEAQ</a>: a compressed file (available on the page
+     of ITU-R BS.1387-1) with 16 pairs of reference and test signals (stereo
+     WAV files, sampled at 48 kHz, 16 bits/sample, and already aligned in
+     time and level). Although it is called a “Zip file”, it is actually a RAR
+     archive (use, for example, <span class='obeylines-h'><code class='verb'>unrar</code></span> or <span class='obeylines-h'><code class='verb'>7z</code></span> to extract it). Section 7 of Annex 2
+     of BS.1387-2 <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>]</span> provides the ODG of each pair, for both the Basic and
+     the Advanced versions, when a listening level of 92 dB SPL is used. These
+     items can be used to check that a PEAQ implementation (for example,
+     GstPEAQ) works properly. Notice, however, that their copyright notice
+     only permits using them for testing and evaluating measurement systems
+     according to the PEAQ standard, and therefore, they should not be used
+     for other purposes (such as evaluating your PQI).
+     </li>
+<li class='enumerate' id='x1-7006x3'><a href='https://github.com/HSU-ANT/gstpeaq'>GstPEAQ</a>: an open-source implementation (in C, as a GStreamer plugin)
+     of both the Basic and the Advanced versions of PEAQ, as described in
+     ITU-R BS.1387-1 (the previous version of the standard, from 2001). It
+     provides a command-line tool (<span class='obeylines-h'><code class='verb'>peaq [--advanced] ref.wav test.wav</code></span>)
+     that outputs the ODG, in <span class='mathjax-inline'>\([-4,0]\)</span>, and that can be called from Python using
+     <span class='obeylines-h'><code class='verb'>subprocess</code></span>. Notice that it assumes a playback level of 92 dB SPL by
+     default.
+     </li>
+<li class='enumerate' id='x1-7008x4'><a href='https://github.com/google/visqol'><span class='ectt-1000'>ViSQOL</span></a> (Virtual Speech Quality Objective Listener): developed by Google
+     (in  C++,  with  a  Python  API,  and  built  with  Bazel),  it  outputs  a
+     MOS-LQO (Mean Opinion Score – Listening Quality Objective), where <span class='mathjax-inline'>\(1\)</span> is
+     the worst quality and <span class='mathjax-inline'>\(5\)</span> the best. It has two modes: an audio mode, which
+     requires 48 kHz signals and whose maximum score is approximately <span class='mathjax-inline'>\(4.75\)</span>, and
+                                                                  
+
+                                                                  
+     a speech mode, which requires 16 kHz signals.
+     </li>
+<li class='enumerate' id='x1-7010x5'><a href='https://pypi.org/project/pesq/'>PESQ (Perceptual Evaluation of Speech Quality)</a>: a Python wrapper of
+     ITU-T P.862. It only works with speech, sampled at 8 kHz (narrow-band
+     mode)  or  16 kHz  (narrow-band  or  wide-band  modes),  and  outputs  a
+     MOS-LQO between approximately <span class='mathjax-inline'>\(1\)</span> and <span class='mathjax-inline'>\(4.5\)</span> (narrow-band) or <span class='mathjax-inline'>\(4.6\)</span> (wide-band).
+     Notice that, although the wrapper is distributed under the MIT license, it
+     includes the ITU-T reference C code, whose intellectual property belongs
+     to  Psytechnics  and  OPTICOM.  This  code  can  be  used  to  understand
+     the PESQ algorithm and to evaluate its performance, but it cannot be
+     modified, adapted, distributed, or used commercially.
+     </li>
+<li class='enumerate' id='x1-7012x6'><a href='https://librosa.org/'><span class='ectt-1000'>librosa</span></a>: it is not a quality metric, but a library for audio analysis that
+     can help you to build your own PQI. For example, <span class='obeylines-h'><code class='verb'>stft</code></span> and <span class='obeylines-h'><code class='verb'>power_to_db</code></span>
+     compute spectrograms in dB, <span class='obeylines-h'><code class='verb'>perceptual_weighting</code></span> applies a frequency
+     weighting  curve  (A,  B,  C,  or  D)  to  a  power  spectrogram,  <span class='obeylines-h'><code class='verb'>hz_to_mel</code></span>
+     converts frequencies to the (perceptual) Mel scale, and <span class='obeylines-h'><code class='verb'>resample</code></span> can be
+     used to convert the signals to 48 kHz before using PEAQ or ViSQOL.
+     Notice, however, that these weighting curves do not model masking (they
+     do not depend on <span class='mathjax-inline'>\(\mathbf {A}\)</span>), and that they are much smoother than the ToH at
+     high frequencies (for example, the A-weighting at 16 kHz is only <span class='mathjax-inline'>\(\approx 8\)</span> dB
+     lower than at 3.5 kHz, while the ToH is <span class='mathjax-inline'>\(\approx 70\)</span> dB higher). Notice also that
+     <span class='obeylines-h'><code class='verb'>librosa</code></span> does not provide the Bark scale.</li></ol>
+<!-- l. 332 --><p class='noindent'>Notice that none of these tools outputs a value in <span class='mathjax-inline'>\([0,1]\)</span>, and therefore, if you use them,
+you must define a mapping (and handle the case <span class='mathjax-inline'>\(\mathbf {A}=\mathbf {B}\)</span>, for which, for example, the ODG
+of PEAQ is not necessarily exactly <span class='mathjax-inline'>\(0\)</span>).
+   </p><section class='thebibliography' role='doc-bibliography'><dl><dt>
+ [1]</dt><dd><a id='Xbosi2003intro'></a>M. Bosi  and  R.E.  Goldberd.   <a href='http://www.pce-fet.com/common/library/books/34/1314_[Marina_Bosi,__Richard_E._Goldberg__(auth.)]_Intro(b-ok.org).pdf'><span class='ecti-1000'>Introduction to Digital Audio Coding and
+   Standards</span></a>. Kluwer Academic Publishers, 2003.
+   </dd><dt>
+ [2]</dt><dd><a id='Xbrandenburg1987NMR'></a>K. Brandenburg. Evaluation of quality for audio encoding at low bit rates.
+   In <span class='ecti-1000'>82nd Audio Engineering Society Convention</span>, London, United Kingdom,
+   1987. Preprint 2433.
+   </dd><dt>
+ [3]</dt><dd><a id='Xvruiz__HAS'></a>V. González-Ruiz. <a href='https://vicente-gonzalez-ruiz.github.io/human_auditory_system/'>The Human Auditory System</a>. Online.
+                                                                  
+
+                                                                  
+   </dd><dt>
+ [4]</dt><dd><a id='XITU-R_BS1387'></a>ITU-R.      <a href='https://www.itu.int/rec/R-REC-BS.1387/en'>Recommendation  ITU-R  BS.1387-2:  Method  for  Objective
+   Measurements of Perceived Audio Quality</a>. International Telecommunication
+   Union, Radiocommunication Sector, May 2023.
+   </dd><dt>
+ [5]</dt><dd><a id='Xthiede2000PEAQ'></a>T. Thiede,                 W.C.                 Treurniet,                 R. Bitto,
+   C. Schmidmer, T. Sporer, J.G. Beerends, C. Colomes, M. Keyhl, G. Stoll,
+   K. Brandenburg, and B. Feiten. <a href='https://publica.fraunhofer.de/handle/publica/196639'>PEAQ – The ITU Standard for Objective
+   Measurement of Perceived Audio Quality</a>. <span class='ecti-1000'>Journal of the Audio Engineering
+   Society</span>, 48:3–29, 2000.
+   </dd><dt>
+ [6]</dt><dd><a id='XW-temporal_masking'></a>Wikipedia, The Free Encyclopedia. <a href='https://en.wikipedia.org/wiki/Auditory_masking#Temporal_masking'>Auditory Masking: Temporal Masking</a>.
+   Online.
+   </dd></dl></section>
     
 </body> 
 </html>
