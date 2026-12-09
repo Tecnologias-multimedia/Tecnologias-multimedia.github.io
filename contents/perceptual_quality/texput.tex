@@ -49,7 +49,11 @@ steps \cite{ITU-R_BS1387,thiede2000PEAQ}:
   example, the Noise-to-Mask Ratio (NMR) \cite{brandenburg1987NMR}
   (see also \cite[Annex~1, Attachment~4, \S4.2]{ITU-R_BS1387}), the
   loudness of the distortion,
-  or changes in the bandwidth.
+  or changes in the bandwidth. Notice that the Advanced version uses
+  fewer MOVs because its ear model is more accurate: while the Basic
+  version needs several, partially redundant, MOVs to characterize
+  each type of distortion, in the Advanced version a single MOV is
+  enough \cite[Annex~2, \S6]{ITU-R_BS1387}.
 \item \textbf{Cognitive model}. A small neural network, trained with
   the results of listening tests, maps the MOVs to a single number
   called the Objective Difference Grade (ODG), which ranges from $0$
