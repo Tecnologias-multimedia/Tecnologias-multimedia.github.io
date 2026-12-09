@@ -114,11 +114,13 @@ the work done in the previous milestones:
     \frac{M_{c,s}}{M_{c,s} + N_{c,s}},
     \label{eq:PQI}
   \end{equation}
-  where $C$ is the number of chunks. Notice that if $\mathbf{A}=\mathbf{B}$ then
-  $N_{c,s}=0$ and $\text{PQI}=1$, that if the noise is just at the
-  masking threshold, the contribution of the subband is $0.5$, and
-  that if the noise is much louder than the mask, the contribution
-  tends to $0$. In the InterCom layer that you have to develop (see
+  where $C$ is the number of chunks and $S$ the number of
+  subbands\footnote{We are supposing subbands of identical
+  width}. Notice that if $\mathbf{A}=\mathbf{B}$ then $N_{c,s}=0$ and
+  $\text{PQI}=1$, that if the noise is just at the masking threshold,
+  the contribution of the subband is $0.5$, and that if the noise is
+  much louder than the mask, the contribution tends to $0$. In the
+  InterCom layer that you have to develop (see
   Section~\ref{sec:deliverables}), the PQI is computed for each chunk
   (i.e., $C=1$), and the resulting values are averaged in each cycle,
   as is done with the RMSE and the SNR.
