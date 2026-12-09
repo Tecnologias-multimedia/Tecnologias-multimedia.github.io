@@ -1,7 +1,7 @@
 % Emacs, this is -*-latex-*-
 
 \input{../../definitions}
-\title{Perceptual Quality Index}
+\title{Perceptual Distortion Index}
 
 \maketitle
 
@@ -13,13 +13,13 @@ different: if the quantization noise lies below the (static or
 dynamic) Threshold of Hearing (ToH) it will be inaudible, but if it is
 concentrated in the frequencies where our ear is most sensitive, it
 will be clearly perceived \cite{bosi2003intro}. In this milestone,
-you will define a Perceptual Quality Index (PQI), a number in $[0,1]$
-that measures the perceived quality of the audio reconstructed by
-InterCom ($1$ meaning maximum quality), and you will show it in
-InterCom, next to the RMSE (Root Mean Square Error) and the SNR
+you will define a Perceptual Distortion Index (PDI), a non-negative
+number that measures the audible distortion of the audio reconstructed
+by InterCom ($0$ meaning that no distortion is perceived, i.e.,
+maximum quality), and you will show it in InterCom, next to the RMSE (Root Mean Square Error) and the SNR
 (Signal-to-Noise Ratio).
 
-\section{An example: PEAQ --- ITU-R BS.1387}
+\section{A perceptual metric example: PEAQ --- ITU-R BS.1387}
 
 ITU-R BS.1387 \cite{ITU-R_BS1387} is an international audio quality
 assessment standard established by the International
@@ -43,17 +43,19 @@ steps \cite{ITU-R_BS1387,thiede2000PEAQ}:
   \href{https://tecnologias-multimedia.github.io/contents/simultaneous_masking/}{simultaneous}
   and \href{https://en.wikipedia.org/wiki/Auditory_masking\#Temporal_masking}{temporal}
   masking \cite{W-temporal_masking}.
-\item \textbf{Model Output Variables (MOVs)}. A set of features
-  (11 in the Basic version and 5 in the Advanced one) is computed by
-  comparing the internal representations of both signals, for
-  example, the Noise-to-Mask Ratio (NMR) \cite{brandenburg1987NMR}
-  (see also \cite[Annex~1, Attachment~4, \S4.2]{ITU-R_BS1387}), the
-  loudness of the distortion,
-  or changes in the bandwidth. Notice that the Advanced version uses
-  fewer MOVs because its ear model is more accurate: while the Basic
-  version needs several, partially redundant, MOVs to characterize
-  each type of distortion, in the Advanced version a single MOV is
-  enough \cite[Annex~2, \S6]{ITU-R_BS1387}.
+\item \textbf{Model Output Variables (MOVs)}. A set of
+  features\footnote{A feature is a unidimensional psychoacoustic
+  degradation metric, such as the distortion, noise, modulation change,
+  bandwidth loss, ...}  (11 in the Basic version and 5 in the Advanced
+  one) is computed by comparing the internal representations of both
+  signals, for example, the Noise-to-Mask Ratio (NMR)
+  \cite{brandenburg1987NMR} (see also \cite[Annex~1, Attachment~4,
+    \S4.2]{ITU-R_BS1387}), the loudness of the distortion, or changes
+  in the bandwidth. Notice that the Advanced version uses fewer MOVs
+  because its ear model is more accurate: while the Basic version
+  needs several, partially redundant, MOVs to characterize each type
+  of distortion, in the Advanced version a single MOV is enough
+  \cite[Annex~2, \S6]{ITU-R_BS1387}.
 \item \textbf{Cognitive model}. A small neural network, trained with
   the results of listening tests, maps the MOVs to a single number
   called the Objective Difference Grade (ODG), which ranges from $0$
@@ -63,115 +65,63 @@ steps \cite{ITU-R_BS1387,thiede2000PEAQ}:
 Notice that PEAQ was designed for signals sampled at 48~kHz, while
 InterCom usually works at 44.1~kHz.
 
-\section{A simpler alternative: the Noise-to-Mask Ratio}
-\label{sec:NMR}
+\section{A simpler alternative based on the ToH}
+\label{sec:PDI}
 
-You do not need to implement the whole PEAQ standard to measure the
-PQI. A simpler (but still perceptual) metric can be built by reusing
-the work done in the previous milestones:
+We know that a reconstructed chunk $\hat{\mathbf{A}}$ is perceptually
+indistinguishable from its original $\mathbf{A}$ when the quantization
+error is smaller than the ToH. Let $\hat{\mathcal{A}}$ and
+$\mathcal{A}$ be the (frequency) decompositions in subbands of the
+chunks $\hat{\mathbf{A}}$ and $\mathbf{A}$. Let
+\begin{equation}
+  \mathcal{E}=\mathcal{A}-\hat{\mathcal{A}}
+\end{equation}
+be the quantization error in the subband domain. Let $P_k$ (see
+Eq.~(8) of the milestone
 \href{https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/}{Perceptual
-  Coding Considering the Threshold of Hearing} and
-\href{https://tecnologias-multimedia.github.io/contents/simultaneous_masking/}{Simultaneous
-  Masking}. The idea is the following:
-\begin{enumerate}
-\item Let $\mathbf{A}$ be the reference signal (the original audio)
-  and $\mathbf{B}$ the test signal (the decoded audio), and consider
-  the error (noise) signal $\mathbf{E} = \mathbf{B} - \mathbf{A}$, i.e., any
-  difference between both signals. In InterCom, $\mathbf{E}$ is mainly
-  the quantization noise (and, to a lesser extent, the rounding errors
-  of the transforms). Notice that this
-  approach assumes that the distortion behaves as an additive noise.
-  Some differences produce a large $\mathbf{E}$ but are hardly audible, such as
-  a delay (for this reason, $\mathbf{A}$ and $\mathbf{B}$ are supposed to be aligned) or
-  a small change of gain (for example, if $\mathbf{B}=0.9\mathbf{A}$, then $\mathbf{E}=-0.1\mathbf{A}$,
-  which is probably masked by $\mathbf{A}$).
-\item For each chunk (in InterCom, the audio is already split into
-  chunks), decompose $\mathbf{A}$ and $\mathbf{E}$ into $S$ subbands
-  (for example, with the WPT used in InterCom, or with the MDCT that
-  you implemented in the milestone
-  \href{https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/}{Perceptual
-    Coding Considering the Threshold of Hearing}).
-\item For each chunk $c$ and subband $s$, compute the power of the
-  noise $N_{c,s}$ and the masking threshold $M_{c,s}$ (the ToH raised
-  by the simultaneous masking produced by $\mathbf{A}$). Notice that the ToH is
-  expressed in dB SPL (Sound Pressure Level), while the samples are
-  digital values without an acoustic level. Therefore, you must assume
-  (and state in your notebook) the SPL that corresponds to the maximum
-  amplitude of an \verb|np.int16| sample (for example, a full-scale
-  sinusoid reproduced at 96~dB SPL). The PQI depends on this
-  assumption: the louder the playback level, the
-  more audible the noise.
-\item Compute the NMR
-  \begin{equation}
-    \text{NMR}_{c,s} = \frac{N_{c,s}}{M_{c,s}}.
-  \end{equation}
-  The noise is inaudible when $\text{NMR}_{c,s} < 1$ (0~dB).
-\item Map the NMRs to $[0,1]$, for example, with
-  \begin{equation}
-    \text{PQI} = \frac{1}{C\,S}\sum_{c=1}^{C}\sum_{s=1}^{S}
-    \frac{1}{1 + \text{NMR}_{c,s}} =
-    \frac{1}{C\,S}\sum_{c=1}^{C}\sum_{s=1}^{S}
-    \frac{M_{c,s}}{M_{c,s} + N_{c,s}},
-    \label{eq:PQI}
-  \end{equation}
-  where $C$ is the number of chunks and $S$ the number of
-  subbands\footnote{We are supposing subbands of identical
-  width}. Notice that if $\mathbf{A}=\mathbf{B}$ then $N_{c,s}=0$ and
-  $\text{PQI}=1$, that if the noise is just at the masking threshold,
-  the contribution of the subband is $0.5$, and that if the noise is
-  much louder than the mask, the contribution tends to $0$. In the
-  InterCom layer that you have to develop (see
-  Section~\ref{sec:deliverables}), the PQI is computed for each chunk
-  (i.e., $C=1$), and the resulting values are averaged in each cycle,
-  as is done with the RMSE and the SNR.
-\end{enumerate}
-Equation~\ref{eq:PQI} is only a suggestion. You can propose (and
-justify) a different mapping or a different way of combining the
-subbands and the chunks (for example, giving more weight to the
-worst chunks, because listeners tend to remember the most annoying
-artifacts).
+  Quantization}) be the maximum power that the quantization noise can
+reach in the $k$-th subband before it starts to be
+audible.\footnote{The ToH is expressed in dB SPL (Sound Pressure
+  Level), while the samples are digital values without an acoustic
+  level. Using $P_k$ directly with \texttt{np.int16} samples (and an
+  orthonormal transform) is equivalent to assuming that a full-scale
+  sinusoid is reproduced at
+  $10\log_{10}(32767^2/2)\approx 87$~dB SPL. The louder the playback
+  level, the more audible the noise.} Let $\mathcal{E}_k$ be the
+$k$-th subband of $\mathcal{E}$, and $\mathcal{E}_k[i]$ its $i$-th
+coefficient. We define the PDI as
+\begin{equation}
+  \text{PDI} = \frac{1}{N}\sum_{k}\sum_{i}
+  \begin{cases}
+    \mathcal{E}_k[i]^2 & \text{if } \mathcal{E}_k[i]^2 > P_k,\\
+    0                  & \text{otherwise}.
+  \end{cases}
+  \label{eq:PDI}
+\end{equation}
+where $N$ is the number of coefficients of $\mathcal{E}$ (per channel),
+so that the PDI does not depend on the chunk size.
+Therefore, if $\hat{\mathbf{A}}=\mathbf{A}$, then
+$\text{PDI}=0$. And the bigger the audible error, the bigger the PDI.
+
 
 \subsection{Expected behavior}
 \label{sec:expected}
-Whatever method you use, the PQI is a floating point number in
-$[0,1]$ that should satisfy:
+The PDI satisfies:
 \begin{enumerate}
-\item $\text{PQI}=1$ when $\mathbf{B}=\mathbf{A}$ (numerical match,
-  maximum quality).
-\item If the quantization noise is below the masking threshold in all
-  the subbands (a perceptually \emph{transparent} reconstruction),
-  then the PQI should be close to $1$.
-\item The PQI should decrease (monotonically) as the quantization step
-  size increases.
-\item For the same noise power (the same MSE), the PQI should depend
-  on how the noise is distributed in frequency: it should decrease
-  less (i.e., be higher) when the noise falls where it is less
-  audible, that is, where the masking threshold (the ToH raised by
-  the masking produced by $\mathbf{A}$) is higher. For example, when $\mathbf{A}$
-  produces little masking (e.g., silence or a quiet passage),
-  low-level noise placed above 16~kHz, where the ToH is very high,
-  should yield a higher PQI than the same noise placed at 2--5~kHz,
-  where the ear is most sensitive. Notice, however, that this result
-  depends on $\mathbf{A}$ and on the noise level. For example, if
-  $\mathbf{A}$ is a loud 3.5~kHz tone (say, 90~dB SPL), the masking
-  threshold around 3.5~kHz can rise to approximately 75~dB SPL. Then,
-  a noise of 70~dB SPL placed at 2--5~kHz would be masked
-  (inaudible), while the same noise placed above 16~kHz, where
-  $\mathbf{A}$ produces no masking and the ToH is $\approx 66$~dB
-  SPL, would be audible. In this case, the PQI should be higher when
-  the noise is placed at 2--5~kHz. This is precisely what a non-perceptual
-  metric, such as the SNR, cannot capture.
-\item If $\mathbf{A}$ and $\mathbf{B}$ are perceptually unrelated (for
-  example, a song and silence),
-  then the PQI should be close to $0$.
+\item $\text{PDI}=0$ when $\hat{\mathbf{A}}=\mathbf{A}$ (maximum quality).
+\item If no coefficient of $\mathcal{E}$ exceeds the ToH, i.e., if
+  $\mathcal{E}_k[i]^2\le P_k$ for all $k$ and $i$ (a perceptually
+  \emph{transparent} reconstruction), then $\text{PDI}=0$.
+\item The PDI tends to increase with the quantization step size, when
+  the quantization error is perceptible.
 \end{enumerate}
 
 \section{Deliverables}
 \label{sec:deliverables}
 
 \subsection{A new InterCom layer}
-Write a new InterCom layer, in a Python module named \verb|PQI.py|,
-that computes the PQI of the played audio ($\mathbf{B}$) with respect
+Write a new InterCom layer, in a Python module named \verb|PDI.py|,
+that computes the PDI of the played audio ($\hat{\mathbf{A}}$) with respect
 to the recorded audio ($\mathbf{A}$), and that shows it when the
 parameter \verb|--show_stats| is used. The layer should satisfy the
 following requirements:
@@ -179,33 +129,33 @@ following requirements:
 \item It must extend the most advanced coding layer that you have
   developed in the previous milestones (for example,
   \verb|ToH_WPT_coding.py|, or your \verb|simultaneous_masking.py|).
-  Following the InterCom conventions, define two classes: \verb|PQI|,
-  which does not need to add anything to its parent class (the PQI is
+  Following the InterCom conventions, define two classes: \verb|PDI|,
+  which does not need to add anything to its parent class (the PDI is
   only computed when the statistics are shown), and
-  \verb|PQI__verbose|, which computes and shows the PQI.
+  \verb|PDI__verbose|, which computes and shows the PDI.
 \item The class \verb|BR_Control_No__verbose| (in
   \verb|BR_control_no.py|), from which all the coding layers inherit,
   already computes the RMSE and the SNR between each recorded chunk
-  ($\mathbf{A}$) and the corresponding played chunk ($\mathbf{B}$) in
-  its method \verb|compute()|, and shows them in each cycle. Use the
-  same approach: override \verb|compute()| to compute the PQI of each
-  pair of chunks, and then call \verb|super().compute()| to compute
-  the RMSE and the SNR. Notice that \verb|super().compute()| removes
-  the chunks from the queues where they are stored
-  (\verb|self.original_chunks| for $\mathbf{A}$ and
-  \verb|self.received_chunks| for $\mathbf{B}$), and therefore, you
-  must read them before calling it, without removing them (using
+  ($\mathbf{A}$) and the corresponding played chunk
+  ($\hat{\mathbf{A}}$) in its method \verb|compute()|, and shows them
+  in each cycle. Use the same approach: override \verb|compute()| to
+  compute the PDI of each pair of chunks, and then call
+  \verb|super().compute()| to compute the RMSE and the SNR. Notice
+  that \verb|super().compute()| removes the chunks from the queues
+  where they are stored (\verb|self.original_chunks| for $\mathbf{A}$
+  and \verb|self.received_chunks| for $\hat{\mathbf{A}}$), and therefore,
+  you must read them before calling it, without removing them (using
   \verb|self.original_chunks[0]| and \verb|self.received_chunks[0]|,
-  if both queues are not empty; otherwise, do not compute the PQI
-  for that chunk). The queues already pair each recorded chunk with
-  the corresponding played chunk, so you do not need to align
-  $\mathbf{A}$ and $\mathbf{B}$. Override also
-  \verb|cycle_feedback()|, \verb|stats()|,
-  \verb|first_line()|, \verb|second_line()|, \verb|separator()|,
-  \verb|averages()|, and \verb|print_final_averages()| to show the
-  PQI (one value per channel) next to the RMSE and the SNR.
+  if both queues are not empty; otherwise, do not compute the PDI for
+  that chunk). The queues already pair each recorded chunk with the
+  corresponding played chunk, so you do not need to align $\mathbf{A}$
+  and $\hat{\mathbf{A}}$. Override also \verb|cycle_feedback()|,
+  \verb|stats()|, \verb|first_line()|, \verb|second_line()|,
+  \verb|separator()|, \verb|averages()|, and
+  \verb|print_final_averages()| to show the PDI (one value per
+  channel) next to the RMSE and the SNR.
 \item The recorded chunks ($\mathbf{A}$) are NumPy arrays of
-  \verb|np.int16| samples, while the played chunks ($\mathbf{B}$) can
+  \verb|np.int16| samples, while the played chunks ($\hat{\mathbf{A}}$) can
   be of a wider integer type (for example, \verb|np.int32| in the
   layers that use \verb|stereo_MST_coding_32.py|), although their
   values are in the same range. Both have shape
@@ -215,52 +165,52 @@ following requirements:
   \verb|compute()| does) before computing powers. The sampling frequency, which
   is needed to know the frequency of each subband (and therefore, the
   ToH), is \verb|minimal.args.frames_per_second|.
-\item Notice that $\mathbf{A}$ and $\mathbf{B}$ correspond to the same
+\item Notice that $\mathbf{A}$ and $\hat{\mathbf{A}}$ correspond to the same
   audio only if InterCom sends the chunks to itself, which is the
   default behavior (the destination address is \verb|localhost|).
   Use the parameter \verb|-q| to control the quantization step size
-  (and therefore, the distortion $\mathbf{E}$), and the parameter
+  (and therefore, the distortion $\mathcal{E}$), and the parameter
   \verb|-f| to use an audio file instead of the microphone, so that
   your experiments are reproducible.
-\item The computation of the PQI should not cause interruptions in
+\item The computation of the PDI should not cause interruptions in
   the audio playback. If it is too slow to be computed in the audio
   callback, compute it in a separate thread or process.
 \end{enumerate}
 
 \subsection{Notebook}
 Write the layer, explain it, and evaluate it in a notebook named
-\verb|PQI.ipynb|. The module \verb|PQI.py| must be generated from one
+\verb|PDI.ipynb|. The module \verb|PDI.py| must be generated from one
 of the cells of the notebook, using the magic command
-\verb|%%writefile PQI.py|. The notebook should include, at least:
+\verb|%%writefile PDI.py|. The notebook should include, at least:
 \begin{enumerate}
-\item A description of the perceptual model used (ToH, masking,
-  subband decomposition, and mapping to $[0,1]$), including the SPL
-  that you have assumed for the maximum amplitude of a sample, and a
-  justification of why your model satisfies properties 4 and 5 of
-  Section~\ref{sec:expected}.
-\item The cell that writes \verb|PQI.py|.
+\item A description of the perceptual model used (ToH,
+  subband decomposition, and computation of the PDI).
+\item The cell that writes \verb|PDI.py|.
 \item The results (shown by \verb|--show_stats|) of running the layer
   with real audio (speech and music, using \verb|-f|) and different
-  quantization step sizes (\verb|-q|), checking properties 1--3 of
-  Section~\ref{sec:expected}. Notice that, even with the smallest
-  quantization step size, $\mathbf{B}$ is not exactly $\mathbf{A}$
+  quantization step sizes (\verb|-q|). Notice that, even with the smallest
+  quantization step size, $\hat{\mathbf{A}}$ is not exactly $\mathbf{A}$
   (the coefficients of the transforms are rounded and some layers,
   such as \verb|ToH_WPT_coding.py|, use quantization step sizes
   larger than the one specified with \verb|-q|), and therefore,
   properties 1 and 2 can only be checked approximately: with the
-  smallest quantization step size, the PQI should be close to $1$.
-\item A comparison between the PQI and the SNR (both are shown by
+  smallest quantization step size, the PDI
+  should be small, compared with the values obtained with larger
+  quantization step sizes. It will not be exactly $0$ because, where
+  the ear is most sensitive (around 3.3~kHz), $P_k\approx 0.3$, and
+  therefore, an error of only one unit is already considered audible.
+\item A comparison between the PDI and the RMSE (both are shown by
   \verb|--show_stats|) for different quantization step sizes
   (\verb|-q|). Do both metrics evolve in the same way? Discuss the
   differences, listening to the reconstructed audio.
-\item Rate/Distortion curves (bit-rate vs.\ PQI, using the bit-rate
+\item Rate/Distortion curves (bit-rate vs.\ PDI, using the bit-rate
   also shown by \verb|--show_stats|) of the layer that you have
   extended, using different quantization step sizes.
-\item Optionally, a comparison of your PQI with one of the reference
-  tools listed in Section~\ref{sec:resources} (for example, the ODG
-  of PEAQ, or the MOS of ViSQOL), computing the correlation between
-  both metrics for a set of reconstructions generated by InterCom
-  (for this, you will need to store $\mathbf{A}$ and $\mathbf{B}$ in
+\item Optionally, a comparison of your PDI with one of the reference
+  tools listed in Section~\ref{sec:resources} (for example, the ODG of
+  PEAQ, or the MOS of ViSQOL), computing the correlation between both
+  metrics for a set of reconstructions generated by InterCom (for
+  this, you will need to store $\mathbf{A}$ and $\hat{\mathbf{A}}$ in
   WAV files).
 \end{enumerate}
 
@@ -290,7 +240,7 @@ of the cells of the notebook, using the magic command
   however, that their copyright notice only permits using them for
   testing and evaluating measurement systems according to the PEAQ
   standard, and therefore, they should not be used for other
-  purposes (such as evaluating your PQI).
+  purposes (such as evaluating your PDI).
 \item \href{https://github.com/HSU-ANT/gstpeaq}{GstPEAQ}: an
   open-source implementation (in C, as a GStreamer plugin) of both
   the Basic and the Advanced versions of PEAQ, as described in
@@ -321,7 +271,7 @@ of the cells of the notebook, using the magic command
   adapted, distributed, or used commercially.
 \item \href{https://librosa.org/}{\texttt{librosa}}: it is not a
   quality metric, but a library for audio analysis that can help you
-  to build your own PQI. For example, \verb|stft| and
+  to build your own PDI. For example, \verb|stft| and
   \verb|power_to_db| compute spectrograms in dB,
   \verb|perceptual_weighting| applies a frequency weighting curve
   (A, B, C, or D) to a power spectrogram, \verb|hz_to_mel| converts
@@ -335,9 +285,12 @@ of the cells of the notebook, using the magic command
   that \verb|librosa| does not provide the Bark scale.
 \end{enumerate}
 
-Notice that none of these tools outputs a value in $[0,1]$, and
-therefore, if you use them, you must define a mapping (and handle
-the case $\mathbf{A}=\mathbf{B}$, for which, for example, the ODG of PEAQ is not
-necessarily exactly $0$).
+Notice that the outputs of these tools are not directly comparable
+with the PDI: in the PDI, $0$ means maximum quality and there is no
+upper bound, while in the ODG and the MOS, the higher the value, the
+better the quality. Therefore, a negative correlation between them and
+the PDI should be expected. Notice also that, when
+$\mathbf{A}=\hat{\mathbf{A}}$, the ODG of PEAQ is not necessarily
+exactly $0$.
 
 \bibliography{maths,data_compression,DWT,audio_coding,perception}
