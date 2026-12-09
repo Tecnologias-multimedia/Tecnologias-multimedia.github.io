@@ -34,7 +34,7 @@ next to the RMSE (Root Mean Square Error) and the SNR (Signal-to-Noise
 Ratio).
    
 </p>
-   <h3 class='sectionHead' id='an-example-peaq-itur-bs1387'><span class='titlemark'>1   </span>   <a id='x1-10001'></a>An example: PEAQ — ITU-R BS.1387</h3>
+   <h3 class='sectionHead' id='a-perceptual-metric-example-peaq-itur-bs1387'><span class='titlemark'>1   </span>   <a id='x1-10001'></a>A perceptual metric example: PEAQ — ITU-R BS.1387</h3>
 <!-- l. 24 --><p class='noindent'>ITU-R BS.1387 <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>]</span> is an international audio quality assessment standard established
 by the International Telecommunication Union Radiocommunication Sector.
 Commonly known as PEAQ (Perceptual Evaluation of Audio Quality), it defines
@@ -53,71 +53,71 @@ decoded audio) in three steps <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>
      scale</a>, applies the frequency response of the outer and middle ear <span class='cite'>[<a href='#Xvruiz__HAS'>3</a>]</span>, and
      models <a href='https://tecnologias-multimedia.github.io/contents/simultaneous_masking/'>simultaneous</a> and <a href='https://en.wikipedia.org/wiki/Auditory_masking#Temporal_masking'>temporal</a> masking <span class='cite'>[<a href='#XW-temporal_masking'>6</a>]</span>.
      </li>
-<li class='enumerate' id='x1-1004x2'><span class='ecbx-1000'>Model Output Variables (MOVs)</span>. A set of features (11 in the Basic
-     version and 5 in the Advanced one) is computed by comparing the internal
-     representations  of  both  signals,  for  example,  the  Noise-to-Mask  Ratio
-     (NMR) <span class='cite'>[<a href='#Xbrandenburg1987NMR'>2</a>]</span> (see also <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>, Annex 1, Attachment 4, §4.2]</span>), the loudness of
-     the distortion, or changes in the bandwidth. Notice that the Advanced
-     version uses fewer MOVs because its ear model is more accurate: while
-     the Basic version needs several, partially redundant, MOVs to characterize
-     each type of distortion, in the Advanced version a single MOV is enough
-     <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>, Annex 2, §6]</span>.
+<li class='enumerate' id='x1-1004x2'><span class='ecbx-1000'>Model Output Variables (MOVs)</span>. A set of features<span class='footnote-mark'><a href='#fn1x0' id='fn1x0-bk'><sup class='textsuperscript'>1</sup></a></span><a id='x1-1005f1'></a>
+     (11  in  the  Basic  version  and  5  in  the  Advanced  one)  is  computed  by
+     comparing the internal representations of both signals, for example, the
+     Noise-to-Mask  Ratio  (NMR)  <span class='cite'>[<a href='#Xbrandenburg1987NMR'>2</a>]</span>  (see  also  <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>,  Annex 1,  Attachment 4,
+     §4.2]</span>), the loudness of the distortion, or changes in the bandwidth. Notice
+     that the Advanced version uses fewer MOVs because its ear model is more
+     accurate: while the Basic version needs several, partially redundant, MOVs
+     to characterize each type of distortion, in the Advanced version a single
+     MOV is enough <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>, Annex 2, §6]</span>.
      </li>
-<li class='enumerate' id='x1-1006x3'><span class='ecbx-1000'>Cognitive model</span>. A small neural network, trained with the results of
+<li class='enumerate' id='x1-1008x3'><span class='ecbx-1000'>Cognitive model</span>. A small neural network, trained with the results of
      listening tests, maps the MOVs to a single number called the Objective
      Difference Grade (ODG), which ranges from <span class='mathjax-inline'>\(0\)</span> (imperceptible difference) to
      <span class='mathjax-inline'>\(-4\)</span> (very annoying difference).</li></ol>
-<!-- l. 63 --><p class='indent'>   Notice that PEAQ was designed for signals sampled at 48 kHz, while InterCom
+<!-- l. 65 --><p class='indent'>   Notice that PEAQ was designed for signals sampled at 48 kHz, while InterCom
 usually works at 44.1 kHz.
    
 </p>
    <h3 class='sectionHead' id='a-simpler-alternative-the-noisetomask-ratio'><span class='titlemark'>2   </span>   <a id='x1-20002'></a>A simpler alternative: the Noise-to-Mask Ratio</h3>
-<!-- l. 69 --><p class='noindent'>You do not need to implement the whole PEAQ standard to measure the PQI. A
-simpler (but still perceptual) metric can be built by reusing the work done in the
-previous milestones: <a href='https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/'>Perceptual Coding Considering the Threshold of Hearing</a> and
-<a href='https://tecnologias-multimedia.github.io/contents/simultaneous_masking/'>Simultaneous Masking</a>. The idea is the following:
+<!-- l. 71 --><p class='noindent'>You do not need to implement the whole PEAQ standard to measure the PQI. A
+simpler (but still working) perceptual metric can be built by reusing the work done in
+the previous milestones: <a href='https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/'>Perceptual Coding Considering the Threshold of Hearing</a>
+and <a href='https://tecnologias-multimedia.github.io/contents/simultaneous_masking/'>Simultaneous Masking</a>. The idea is the following:
      </p><ol class='enumerate1'>
 <li class='enumerate' id='x1-2002x1'>Let <span class='mathjax-inline'>\(\mathbf {A}\)</span> be the reference signal (the original audio) and <span class='mathjax-inline'>\(\mathbf {B}\)</span> the test signal (the
      decoded audio), and consider the error (noise) signal <span class='mathjax-inline'>\(\mathbf {E} = \mathbf {B} - \mathbf {A}\)</span>, i.e., any difference
      between both signals. In InterCom, <span class='mathjax-inline'>\(\mathbf {E}\)</span> is mainly the quantization noise (and,
-     to a lesser extent, the rounding errors of the transforms). Notice that this
-     approach assumes that the distortion behaves as an additive noise. Some
-     differences produce a large <span class='mathjax-inline'>\(\mathbf {E}\)</span> but are hardly audible, such as a delay (for
+     to a lesser extent, the rounding errors of the transforms).<span class='footnote-mark'><a href='#fn2x0' id='fn2x0-bk'><sup class='textsuperscript'>2</sup></a></span><a id='x1-2003f2'></a>
+     </li>
                                                                   
 
                                                                   
-     this reason, <span class='mathjax-inline'>\(\mathbf {A}\)</span> and <span class='mathjax-inline'>\(\mathbf {B}\)</span> are supposed to be aligned) or a small change of gain
-     (for example, if <span class='mathjax-inline'>\(\mathbf {B}=0.9\mathbf {A}\)</span>, then <span class='mathjax-inline'>\(\mathbf {E}=-0.1\mathbf {A}\)</span>, which is probably masked by <span class='mathjax-inline'>\(\mathbf {A}\)</span>).
-     </li>
-<li class='enumerate' id='x1-2004x2'>For each chunk (in InterCom, the audio is already split into chunks),
+<li class='enumerate' id='x1-2006x2'>For each chunk (in InterCom, the audio is already split into chunks),
      decompose <span class='mathjax-inline'>\(\mathbf {A}\)</span> and <span class='mathjax-inline'>\(\mathbf {E}\)</span> into <span class='mathjax-inline'>\(S\)</span> subbands (for example, with the WPT used in
      InterCom, or with the MDCT that you implemented in the milestone
      <a href='https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/'>Perceptual Coding Considering the Threshold of Hearing</a>).
      </li>
-<li class='enumerate' id='x1-2006x3'>For each chunk <span class='mathjax-inline'>\(c\)</span> and subband <span class='mathjax-inline'>\(s\)</span>, compute the power of the noise <span class='mathjax-inline'>\(N_{c,s}\)</span> and the
-     masking threshold <span class='mathjax-inline'>\(M_{c,s}\)</span> (the ToH raised by the simultaneous masking produced
-     by <span class='mathjax-inline'>\(\mathbf {A}\)</span>). Notice that the ToH is expressed in dB SPL (Sound Pressure Level),
-     while the samples are digital values without an acoustic level. Therefore,
-     you must assume (and state in your notebook) the SPL that corresponds to
-     the maximum amplitude of an <span class='obeylines-h'><code class='verb'>np.int16</code></span> sample (for example, a full-scale
-     sinusoid reproduced at 96 dB SPL). The PQI depends on this assumption:
-     the louder the playback level, the more audible the noise.
-     </li>
-<li class='enumerate' id='x1-2008x4'>
-     <!-- l. 104 --><p class='noindent'>Compute the NMR </p><div class='mathjax-env mathjax-equation'>\begin{equation} \text {NMR}_{c,s} = \frac {N_{c,s}}{M_{c,s}}. \end{equation}</div>
+<li class='enumerate' id='x1-2008x3'>
+     <!-- l. 98 --><p class='noindent'>For each chunk <span class='mathjax-inline'>\(c\)</span> and subband <span class='mathjax-inline'>\(s\)</span>, compute the power of the noise </p><div class='mathjax-env mathjax-equation'>\begin{equation} N_{c,s} = \frac {1}{F}\sum _{k\in s} e_{s,k}^2 \end{equation}</div>
 <a id='x1-2009r1'></a>
-     <!-- l. 108 --><p class='noindent'>The noise is inaudible when <span class='mathjax-inline'>\(\text {NMR}_{c,s} &lt; 1\)</span> (0 dB).
+     <!-- l. 103 --><p class='noindent'><span class='mathjax-inline'>\(N_{c,s}\)</span> and the power of the masking threshold <span class='mathjax-inline'>\(M_{c,s}\)</span> (the ToH raised by the simultaneous
+     masking produced by <span class='mathjax-inline'>\(\mathbf {A}\)</span>).
+     </p><!-- l. 106 --><p class='noindent'>Notice that the ToH is expressed in dB SPL (Sound Pressure Level), while the
+     samples are digital values without an acoustic level. Therefore, you
+     must assume (and state in your notebook) the SPL that corresponds
+     to the maximum amplitude of an <span class='obeylines-h'><code class='verb'>np.int16</code></span> sample (for example, a
+     full-scale sinusoid reproduced at 96 dB SPL). The PQI depends on
+     this assumption: the louder the playback level, the more audible the
+     noise.
      </p></li>
-<li class='enumerate' id='x1-2011x5'>
-     <!-- l. 109 --><p class='noindent'>Map the NMRs to <span class='mathjax-inline'>\([0,1]\)</span>, for example, with </p><div class='mathjax-env mathjax-equation'>\begin{equation} \text {PQI} = \frac {1}{C\,S}\sum _{c=1}^{C}\sum _{s=1}^{S} \frac {1}{1 + \text {NMR}_{c,s}} = \frac {1}{C\,S}\sum _{c=1}^{C}\sum _{s=1}^{S} \frac {M_{c,s}}{M_{c,s} + N_{c,s}}, \label {eq:PQI} \end{equation}</div>
+<li class='enumerate' id='x1-2011x4'>
+     <!-- l. 113 --><p class='noindent'>Compute the NMR </p><div class='mathjax-env mathjax-equation'>\begin{equation} \text {NMR}_{c,s} = \frac {N_{c,s}}{M_{c,s}}. \end{equation}</div>
 <a id='x1-2012r2'></a>
-     <!-- l. 117 --><p class='noindent'>where <span class='mathjax-inline'>\(C\)</span> is the number of chunks. Notice that if <span class='mathjax-inline'>\(\mathbf {A}=\mathbf {B}\)</span> then <span class='mathjax-inline'>\(N_{c,s}=0\)</span> and <span class='mathjax-inline'>\(\text {PQI}=1\)</span>, that if the noise is
+     <!-- l. 117 --><p class='noindent'>The noise is inaudible when <span class='mathjax-inline'>\(\text {NMR}_{c,s} &lt; 1\)</span> (0 dB).
+     </p></li>
+<li class='enumerate' id='x1-2014x5'>
+     <!-- l. 118 --><p class='noindent'>Map the NMRs to <span class='mathjax-inline'>\([0,1]\)</span>, for example, with </p><div class='mathjax-env mathjax-equation'>\begin{equation} \text {PQI} = \frac {1}{C\,S}\sum _{c=1}^{C}\sum _{s=1}^{S} \frac {1}{1 + \text {NMR}_{c,s}} = \frac {1}{C\,S}\sum _{c=1}^{C}\sum _{s=1}^{S} \frac {M_{c,s}}{M_{c,s} + N_{c,s}}, \label {eq:PQI} \end{equation}</div>
+<a id='x1-2015r3'></a>
+     <!-- l. 126 --><p class='noindent'>where <span class='mathjax-inline'>\(C\)</span> is the number of chunks. Notice that if <span class='mathjax-inline'>\(\mathbf {A}=\mathbf {B}\)</span> then <span class='mathjax-inline'>\(N_{c,s}=0\)</span> and <span class='mathjax-inline'>\(\text {PQI}=1\)</span>, that if the noise is
      just at the masking threshold, the contribution of the subband is <span class='mathjax-inline'>\(0.5\)</span>, and that if
      the noise is much louder than the mask, the contribution tends to <span class='mathjax-inline'>\(0\)</span>. In the
      InterCom layer that you have to develop (see Section <a href='#deliverables'>3<!-- tex4ht:ref: sec:deliverables  --></a>), the PQI is computed
      for each chunk (i.e., <span class='mathjax-inline'>\(C=1\)</span>), and the resulting values are averaged in each cycle, as is
      done with the RMSE and the SNR.</p></li></ol>
-<!-- l. 126 --><p class='noindent'>Equation <a href='#x1-2012r2'>2<!-- tex4ht:ref: eq:PQI  --></a> is only a suggestion. You can propose (and justify) a different mapping or a
+<!-- l. 135 --><p class='noindent'>Equation <a href='#x1-2015r3'>3<!-- tex4ht:ref: eq:PQI  --></a> is only a suggestion. You can propose (and justify) a different mapping or a
 different way of combining the subbands and the chunks (for example, giving more
 weight to the worst chunks, because listeners tend to remember the most annoying
 artifacts).
@@ -127,7 +127,7 @@ artifacts).
                                                                   
 </p>
    <h4 class='subsectionHead' id='expected-behavior'><span class='titlemark'>2.1   </span>   <a id='x1-30002.1'></a>Expected behavior</h4>
-<!-- l. 134 --><p class='noindent'>Whatever method you use, the PQI is a floating point number in <span class='mathjax-inline'>\([0,1]\)</span> that should
+<!-- l. 143 --><p class='noindent'>Whatever method you use, the PQI is a floating point number in <span class='mathjax-inline'>\([0,1]\)</span> that should
 satisfy:
      </p><ol class='enumerate1'>
 <li class='enumerate' id='x1-3002x1'><span class='mathjax-inline'>\(\text {PQI}=1\)</span> when <span class='mathjax-inline'>\(\mathbf {B}=\mathbf {A}\)</span> (numerical match, maximum quality).
@@ -161,7 +161,7 @@ satisfy:
    <h3 class='sectionHead' id='deliverables'><span class='titlemark'>3   </span>   <a id='x1-40003'></a>Deliverables</h3>
    
    <h4 class='subsectionHead' id='a-new-intercom-layer'><span class='titlemark'>3.1   </span>   <a id='x1-50003.1'></a>A new InterCom layer</h4>
-<!-- l. 171 --><p class='noindent'>Write a new InterCom layer, in a Python module named <span class='obeylines-h'><code class='verb'>PQI.py</code></span>, that computes the
+<!-- l. 180 --><p class='noindent'>Write a new InterCom layer, in a Python module named <span class='obeylines-h'><code class='verb'>PQI.py</code></span>, that computes the
 PQI of the played audio (<span class='mathjax-inline'>\(\mathbf {B}\)</span>) with respect to the recorded audio (<span class='mathjax-inline'>\(\mathbf {A}\)</span>), and that shows it
 when the parameter <span class='obeylines-h'><code class='verb'>--show_stats</code></span> is used. The layer should satisfy the following
 requirements:
@@ -216,7 +216,7 @@ requirements:
      it in a separate thread or process.</li></ol>
    
    <h4 class='subsectionHead' id='notebook'><span class='titlemark'>3.2   </span>   <a id='x1-60003.2'></a>Notebook</h4>
-<!-- l. 229 --><p class='noindent'>Write the layer, explain it, and evaluate it in a notebook named <span class='obeylines-h'><code class='verb'>PQI.ipynb</code></span>. The
+<!-- l. 238 --><p class='noindent'>Write the layer, explain it, and evaluate it in a notebook named <span class='obeylines-h'><code class='verb'>PQI.ipynb</code></span>. The
 module <span class='obeylines-h'><code class='verb'>PQI.py</code></span> must be generated from one of the cells of the notebook, using the
 magic command <span class='obeylines-h'><code class='verb'>%%writefile PQI.py</code></span>. The notebook should include, at
 least:
@@ -256,7 +256,7 @@ least:
      files).</li></ol>
    
    <h3 class='sectionHead' id='resources'><span class='titlemark'>4   </span>   <a id='x1-70004'></a>Resources</h3>
-<!-- l. 268 --><p class='noindent'>
+<!-- l. 277 --><p class='noindent'>
                                                                   
 
                                                                   
@@ -321,7 +321,7 @@ least:
      high frequencies (for example, the A-weighting at 16 kHz is only <span class='mathjax-inline'>\(\approx 8\)</span> dB
      lower than at 3.5 kHz, while the ToH is <span class='mathjax-inline'>\(\approx 70\)</span> dB higher). Notice also that
      <span class='obeylines-h'><code class='verb'>librosa</code></span> does not provide the Bark scale.</li></ol>
-<!-- l. 336 --><p class='noindent'>Notice that none of these tools outputs a value in <span class='mathjax-inline'>\([0,1]\)</span>, and therefore, if you use them,
+<!-- l. 345 --><p class='noindent'>Notice that none of these tools outputs a value in <span class='mathjax-inline'>\([0,1]\)</span>, and therefore, if you use them,
 you must define a mapping (and handle the case <span class='mathjax-inline'>\(\mathbf {A}=\mathbf {B}\)</span>, for which, for example, the ODG
 of PEAQ is not necessarily exactly <span class='mathjax-inline'>\(0\)</span>).
    </p><section class='thebibliography' role='doc-bibliography'><dl><dt>
@@ -350,6 +350,15 @@ of PEAQ is not necessarily exactly <span class='mathjax-inline'>\(0\)</span>).
  [6]</dt><dd><a id='XW-temporal_masking'></a>Wikipedia, The Free Encyclopedia. <a href='https://en.wikipedia.org/wiki/Auditory_masking#Temporal_masking'>Auditory Masking: Temporal Masking</a>.
    Online.
    </dd></dl></section>
-    
+   <div class='footnotes'><aside class='footnotetext' role='doc-footnote'>
+<!-- l. 49 --><p class='noindent'><a id='x1-1006x1'></a><span class='footnote-mark'><a href='#fn1x0-bk' id='fn1x0'><sup class='textsuperscript'>1</sup></a></span><span class='ecrm-0800'>A feature is a unidimensional psychoacoustic degradation metric, such as the distortio,
+noise, modulation change, bandwidth loss, ...</span></p></aside> 
+<aside class='footnotetext' role='doc-footnote'>
+<!-- l. 91 --><p class='noindent'><a id='x1-2004x2'></a><span class='footnote-mark'><a href='#fn2x0-bk' id='fn2x0'><sup class='textsuperscript'>2</sup></a></span><span class='ecrm-0800'>Notice that this approach assumes that the distortion behaves as an additive noise. Some
+differences produce a large </span><span class='mathjax-inline'>\(\mathbf {E}\) </span><span class='ecrm-0800'>but are hardly audible, such as a delay (for this reason, </span><span class='mathjax-inline'>\(\mathbf {A}\) </span><span class='ecrm-0800'>and </span><span class='mathjax-inline'>\(\mathbf {B}\) </span><span class='ecrm-0800'>are
+supposed to be aligned) or a small change of gain (for example, if </span><span class='mathjax-inline'>\(\mathbf {B}=0.9\mathbf {A}\)</span><span class='ecrm-0800'>, then </span><span class='mathjax-inline'>\(\mathbf {E}=-0.1\mathbf {A}\)</span><span class='ecrm-0800'>, which is probably
+masked by </span><span class='mathjax-inline'>\(\mathbf {A}\)</span><span class='ecrm-0800'>).</span></p></aside> 
+                                                                                                         </div>
+ 
 </body> 
 </html>

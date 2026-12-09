@@ -19,7 +19,7 @@ InterCom ($1$ meaning maximum quality), and you will show it in
 InterCom, next to the RMSE (Root Mean Square Error) and the SNR
 (Signal-to-Noise Ratio).
 
-\section{An example: PEAQ --- ITU-R BS.1387}
+\section{A perceptual metric example: PEAQ --- ITU-R BS.1387}
 
 ITU-R BS.1387 \cite{ITU-R_BS1387} is an international audio quality
 assessment standard established by the International
@@ -43,17 +43,19 @@ steps \cite{ITU-R_BS1387,thiede2000PEAQ}:
   \href{https://tecnologias-multimedia.github.io/contents/simultaneous_masking/}{simultaneous}
   and \href{https://en.wikipedia.org/wiki/Auditory_masking\#Temporal_masking}{temporal}
   masking \cite{W-temporal_masking}.
-\item \textbf{Model Output Variables (MOVs)}. A set of features
-  (11 in the Basic version and 5 in the Advanced one) is computed by
-  comparing the internal representations of both signals, for
-  example, the Noise-to-Mask Ratio (NMR) \cite{brandenburg1987NMR}
-  (see also \cite[Annex~1, Attachment~4, \S4.2]{ITU-R_BS1387}), the
-  loudness of the distortion,
-  or changes in the bandwidth. Notice that the Advanced version uses
-  fewer MOVs because its ear model is more accurate: while the Basic
-  version needs several, partially redundant, MOVs to characterize
-  each type of distortion, in the Advanced version a single MOV is
-  enough \cite[Annex~2, \S6]{ITU-R_BS1387}.
+\item \textbf{Model Output Variables (MOVs)}. A set of
+  features\footnote{A feature is a unidimensional psychoacoustic
+  degradation metric, such as the distortio, noise, modulation change,
+  bandwidth loss, ...}  (11 in the Basic version and 5 in the Advanced
+  one) is computed by comparing the internal representations of both
+  signals, for example, the Noise-to-Mask Ratio (NMR)
+  \cite{brandenburg1987NMR} (see also \cite[Annex~1, Attachment~4,
+    \S4.2]{ITU-R_BS1387}), the loudness of the distortion, or changes
+  in the bandwidth. Notice that the Advanced version uses fewer MOVs
+  because its ear model is more accurate: while the Basic version
+  needs several, partially redundant, MOVs to characterize each type
+  of distortion, in the Advanced version a single MOV is enough
+  \cite[Annex~2, \S6]{ITU-R_BS1387}.
 \item \textbf{Cognitive model}. A small neural network, trained with
   the results of listening tests, maps the MOVs to a single number
   called the Objective Difference Grade (ODG), which ranges from $0$
@@ -67,8 +69,8 @@ InterCom usually works at 44.1~kHz.
 \label{sec:NMR}
 
 You do not need to implement the whole PEAQ standard to measure the
-PQI. A simpler (but still perceptual) metric can be built by reusing
-the work done in the previous milestones:
+PQI. A simpler (but still working) perceptual metric can be built by
+reusing the work done in the previous milestones:
 \href{https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/}{Perceptual
   Coding Considering the Threshold of Hearing} and
 \href{https://tecnologias-multimedia.github.io/contents/simultaneous_masking/}{Simultaneous
@@ -76,15 +78,17 @@ the work done in the previous milestones:
 \begin{enumerate}
 \item Let $\mathbf{A}$ be the reference signal (the original audio)
   and $\mathbf{B}$ the test signal (the decoded audio), and consider
-  the error (noise) signal $\mathbf{E} = \mathbf{B} - \mathbf{A}$, i.e., any
-  difference between both signals. In InterCom, $\mathbf{E}$ is mainly
-  the quantization noise (and, to a lesser extent, the rounding errors
-  of the transforms). Notice that this
-  approach assumes that the distortion behaves as an additive noise.
-  Some differences produce a large $\mathbf{E}$ but are hardly audible, such as
-  a delay (for this reason, $\mathbf{A}$ and $\mathbf{B}$ are supposed to be aligned) or
-  a small change of gain (for example, if $\mathbf{B}=0.9\mathbf{A}$, then $\mathbf{E}=-0.1\mathbf{A}$,
-  which is probably masked by $\mathbf{A}$).
+  the error (noise) signal $\mathbf{E} = \mathbf{B} - \mathbf{A}$,
+  i.e., any difference between both signals. In InterCom, $\mathbf{E}$
+  is mainly the quantization noise (and, to a lesser extent, the
+  rounding errors of the transforms).\footnote{Notice that this approach
+  assumes that the distortion behaves as an additive
+  noise. Some differences produce a large $\mathbf{E}$ but
+  are hardly audible, such as a delay (for this reason, $\mathbf{A}$
+  and $\mathbf{B}$ are supposed to be aligned) or a small change of
+  gain (for example, if $\mathbf{B}=0.9\mathbf{A}$, then
+  $\mathbf{E}=-0.1\mathbf{A}$, which is probably masked by
+  $\mathbf{A}$).}
 \item For each chunk (in InterCom, the audio is already split into
   chunks), decompose $\mathbf{A}$ and $\mathbf{E}$ into $S$ subbands
   (for example, with the WPT used in InterCom, or with the MDCT that
@@ -92,15 +96,20 @@ the work done in the previous milestones:
   \href{https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/}{Perceptual
     Coding Considering the Threshold of Hearing}).
 \item For each chunk $c$ and subband $s$, compute the power of the
-  noise $N_{c,s}$ and the masking threshold $M_{c,s}$ (the ToH raised
-  by the simultaneous masking produced by $\mathbf{A}$). Notice that the ToH is
-  expressed in dB SPL (Sound Pressure Level), while the samples are
-  digital values without an acoustic level. Therefore, you must assume
-  (and state in your notebook) the SPL that corresponds to the maximum
-  amplitude of an \verb|np.int16| sample (for example, a full-scale
-  sinusoid reproduced at 96~dB SPL). The PQI depends on this
-  assumption: the louder the playback level, the
-  more audible the noise.
+  noise
+  \begin{equation}
+    N_{c,s} = \frac{1}{F}\sum_{k\in s} e_{s,k}^2
+  \end{equation}
+  $N_{c,s}$ and the power of the masking threshold $M_{c,s}$ (the ToH raised
+  by the simultaneous masking produced by $\mathbf{A}$).
+
+  Notice that the ToH is expressed in
+  dB SPL (Sound Pressure Level), while the samples are digital values
+  without an acoustic level. Therefore, you must assume (and state in
+  your notebook) the SPL that corresponds to the maximum amplitude of
+  an \verb|np.int16| sample (for example, a full-scale sinusoid
+  reproduced at 96~dB SPL). The PQI depends on this assumption: the
+  louder the playback level, the more audible the noise.
 \item Compute the NMR
   \begin{equation}
     \text{NMR}_{c,s} = \frac{N_{c,s}}{M_{c,s}}.
@@ -114,14 +123,14 @@ the work done in the previous milestones:
     \frac{M_{c,s}}{M_{c,s} + N_{c,s}},
     \label{eq:PQI}
   \end{equation}
-  where $C$ is the number of chunks. Notice that if $\mathbf{A}=\mathbf{B}$ then
-  $N_{c,s}=0$ and $\text{PQI}=1$, that if the noise is just at the
-  masking threshold, the contribution of the subband is $0.5$, and
-  that if the noise is much louder than the mask, the contribution
-  tends to $0$. In the InterCom layer that you have to develop (see
-  Section~\ref{sec:deliverables}), the PQI is computed for each chunk
-  (i.e., $C=1$), and the resulting values are averaged in each cycle,
-  as is done with the RMSE and the SNR.
+  where $C$ is the number of chunks. Notice that if
+  $\mathbf{A}=\mathbf{B}$ then $N_{c,s}=0$ and $\text{PQI}=1$, that if
+  the noise is just at the masking threshold, the contribution of the
+  subband is $0.5$, and that if the noise is much louder than the
+  mask, the contribution tends to $0$. In the InterCom layer that you
+  have to develop (see Section~\ref{sec:deliverables}), the PQI is
+  computed for each chunk (i.e., $C=1$), and the resulting values are
+  averaged in each cycle, as is done with the RMSE and the SNR.
 \end{enumerate}
 Equation~\ref{eq:PQI} is only a suggestion. You can propose (and
 justify) a different mapping or a different way of combining the
