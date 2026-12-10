@@ -51,11 +51,9 @@ steps \cite{ITU-R_BS1387,thiede2000PEAQ}:
   signals, for example, the Noise-to-Mask Ratio (NMR)
   \cite{brandenburg1987NMR} (see also \cite[Annex~1, Attachment~4,
     \S4.2]{ITU-R_BS1387}), the loudness of the distortion, or changes
-  in the bandwidth. Notice that the Advanced version uses fewer MOVs
-  because its ear model is more accurate: while the Basic version
-  needs several, partially redundant, MOVs to characterize each type
-  of distortion, in the Advanced version a single MOV is enough
-  \cite[Annex~2, \S6]{ITU-R_BS1387}.
+  in the bandwidth. Notice that the Advanced version, although
+  it uses fewer MOVs, is designed to be more accurate, since it relies
+  on a more elaborate ear model.
 \item \textbf{Cognitive model}. A small neural network, trained with
   the results of listening tests, maps the MOVs to a single number
   called the Objective Difference Grade (ODG), which ranges from $0$
@@ -79,9 +77,10 @@ chunks $\hat{\mathbf{A}}$ and $\mathbf{A}$. Let
 be the quantization error in the subband domain. Let $P_k$ (see
 Eq.~(8) of the milestone
 \href{https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/}{Perceptual
-  Quantization}) be the maximum power that the quantization noise can
+  Coding Considering the Threshold of Hearing}) be the maximum power that the quantization noise can
 reach in the $k$-th subband before it starts to be
-audible.\footnote{The ToH is expressed in dB SPL (Sound Pressure
+audible (if simultaneous masking is considered, use the dynamic ToH
+produced by $\mathbf{A}$ instead of the static one).\footnote{The ToH is expressed in dB SPL (Sound Pressure
   Level), while the samples are digital values without an acoustic
   level. Using $P_k$ directly with \texttt{np.int16} samples (and an
   orthonormal transform) is equivalent to assuming that a full-scale
@@ -93,14 +92,16 @@ coefficient. We define the PDI as
 \begin{equation}
   \text{PDI} = \frac{1}{N}\sum_{k}\sum_{i}
   \begin{cases}
-    \mathcal{E}_k[i]^2 & \text{if } \mathcal{E}_k[i]^2 > P_k,\\
-    0                  & \text{otherwise}.
+    \dfrac{\mathcal{E}_k[i]^2}{P_k} & \text{if } \mathcal{E}_k[i]^2 > P_k,\\[1ex]
+    0 & \text{otherwise},
   \end{cases}
   \label{eq:PDI}
 \end{equation}
 where $N$ is the number of coefficients of $\mathcal{E}$ (per channel),
-so that the PDI does not depend on the chunk size.
-Therefore, if $\hat{\mathbf{A}}=\mathbf{A}$, then
+so that the PDI does not depend on the chunk size. Notice that the
+inaudible errors are ignored, and that the audible ones are divided by
+$P_k$, i.e., the same error contributes more to the PDI in those
+subbands where the ear is more sensitive. Therefore, if $\hat{\mathbf{A}}=\mathbf{A}$, then
 $\text{PDI}=0$. And the bigger the audible error, the bigger the PDI.
 
 
@@ -109,7 +110,8 @@ $\text{PDI}=0$. And the bigger the audible error, the bigger the PDI.
 The PDI satisfies:
 \begin{enumerate}
 \item $\text{PDI}=0$ when $\hat{\mathbf{A}}=\mathbf{A}$ (maximum quality).
-\item If no coefficient of $\mathcal{E}$ exceeds the ToH, i.e., if
+\item If no coefficient of $\mathcal{E}$ exceeds the (static or
+  dynamic) ToH, i.e., if
   $\mathcal{E}_k[i]^2\le P_k$ for all $k$ and $i$ (a perceptually
   \emph{transparent} reconstruction), then $\text{PDI}=0$.
 \item The PDI tends to increase with the quantization step size, when
@@ -126,9 +128,13 @@ to the recorded audio ($\mathbf{A}$), and that shows it when the
 parameter \verb|--show_stats| is used. The layer should satisfy the
 following requirements:
 \begin{enumerate}
-\item It must extend the most advanced coding layer that you have
-  developed in the previous milestones (for example,
-  \verb|ToH_WPT_coding.py|, or your \verb|simultaneous_masking.py|).
+\item It must extend your \verb|simultaneous_masking.py|, and
+  therefore, use the dynamic ToH. If you have not implemented that
+  module, extend the most advanced coding layer that you have (for
+  example, your \verb|ToH_MDCT_coding.py|, or
+  \verb|ToH_WPT_coding.py|), and use the static ToH. In any case, this
+  must be transparent to the user of InterCom, who should not need to
+  specify which ToH is used.
   Following the InterCom conventions, define two classes: \verb|PDI|,
   which does not need to add anything to its parent class (the PDI is
   only computed when the statistics are shown), and
@@ -149,7 +155,10 @@ following requirements:
   if both queues are not empty; otherwise, do not compute the PDI for
   that chunk). The queues already pair each recorded chunk with the
   corresponding played chunk, so you do not need to align $\mathbf{A}$
-  and $\hat{\mathbf{A}}$. Override also \verb|cycle_feedback()|,
+  and $\hat{\mathbf{A}}$. Compute $\mathcal{E}$ with the same transform
+  as the layer that you extend, but do not call its method
+  \verb|analyze()|: it stores the chunks in internal buffers, and
+  calling it twice would corrupt the transmitted audio. Override also \verb|cycle_feedback()|,
   \verb|stats()|, \verb|first_line()|, \verb|second_line()|,
   \verb|separator()|, \verb|averages()|, and
   \verb|print_final_averages()| to show the PDI (one value per
@@ -170,8 +179,11 @@ following requirements:
   default behavior (the destination address is \verb|localhost|).
   Use the parameter \verb|-q| to control the quantization step size
   (and therefore, the distortion $\mathcal{E}$), and the parameter
-  \verb|-f| to use an audio file instead of the microphone, so that
-  your experiments are reproducible.
+  \verb|-f| to use an audio file instead of the microphone. Notice that
+  \verb|-f| is mandatory in your experiments, because
+  \verb|BR_Control_No__verbose| only calls \verb|compute()| when the
+  audio is read from a file (this also makes your experiments
+  reproducible).
 \item The computation of the PDI should not cause interruptions in
   the audio playback. If it is too slow to be computed in the audio
   callback, compute it in a separate thread or process.
@@ -183,7 +195,7 @@ Write the layer, explain it, and evaluate it in a notebook named
 of the cells of the notebook, using the magic command
 \verb|%%writefile PDI.py|. The notebook should include, at least:
 \begin{enumerate}
-\item A description of the perceptual model used (ToH,
+\item A description of the perceptual model used (static or dynamic ToH,
   subband decomposition, and computation of the PDI).
 \item The cell that writes \verb|PDI.py|.
 \item The results (shown by \verb|--show_stats|) of running the layer

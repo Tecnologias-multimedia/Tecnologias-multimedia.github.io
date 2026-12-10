@@ -19,7 +19,7 @@
 
 <h1 class='titleHead'>Perceptual Distortion Index</h1>
  <div class='author'><a href='https://vicente-gonzalez-ruiz.github.io/'><span class='ecrm-1200'>Vicente González Ruiz</span></a> <span class='ecrm-1200'>&amp; </span><a href='https://hpca.ual.es/~savins/'><span class='ecrm-1200'>Savíns Puertas Martín</span></a></div><br />
-<div class='date'><span class='ecrm-1200'>December 9, 2026</span></div>
+<div class='date'><span class='ecrm-1200'>December 10, 2026</span></div>
    </div>
 <!-- l. 8 --><p class='indent'>   When evaluating audio compressed with a perceptual (lossy) codec, you typically
 want objective metrics that correlate well with human hearing, not just with
@@ -59,47 +59,49 @@ decoded audio) in three steps <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>
      comparing the internal representations of both signals, for example, the
      Noise-to-Mask  Ratio  (NMR)  <span class='cite'>[<a href='#Xbrandenburg1987NMR'>2</a>]</span>  (see  also  <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>,  Annex 1,  Attachment 4,
      §4.2]</span>), the loudness of the distortion, or changes in the bandwidth. Notice
-     that the Advanced version uses fewer MOVs because its ear model is more
-     accurate: while the Basic version needs several, partially redundant, MOVs
-     to characterize each type of distortion, in the Advanced version a single
-     MOV is enough <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>, Annex 2, §6]</span>.
+     that the Advanced version, although it uses fewer MOVs, is designed to
+     be more accurate, since it relies on a more elaborate ear model.
      </li>
 <li class='enumerate' id='x1-1008x3'><span class='ecbx-1000'>Cognitive model</span>. A small neural network, trained with the results of
      listening tests, maps the MOVs to a single number called the Objective
      Difference Grade (ODG), which ranges from <span class='mathjax-inline'>\(0\)</span> (imperceptible difference) to
      <span class='mathjax-inline'>\(-4\)</span> (very annoying difference).</li></ol>
-<!-- l. 65 --><p class='indent'>   Notice that PEAQ was designed for signals sampled at 48 kHz, while InterCom
+<!-- l. 63 --><p class='indent'>   Notice that PEAQ was designed for signals sampled at 48 kHz, while InterCom
 usually works at 44.1 kHz.
    
 </p>
    <h3 class='sectionHead' id='a-simpler-alternative-based-on-the-toh'><span class='titlemark'>2   </span>   <a id='x1-20002'></a>A simpler alternative based on the ToH</h3>
-<!-- l. 71 --><p class='noindent'>We know that a reconstructed chunk <span class='mathjax-inline'>\(\hat {\mathbf {A}}\)</span> is perceptually indistinguishable from its
+<!-- l. 69 --><p class='noindent'>We know that a reconstructed chunk <span class='mathjax-inline'>\(\hat {\mathbf {A}}\)</span> is perceptually indistinguishable from its
 original <span class='mathjax-inline'>\(\mathbf {A}\)</span> when the quantization error is smaller than the ToH. Let <span class='mathjax-inline'>\(\hat {\mathcal {A}}\)</span> and <span class='mathjax-inline'>\(\mathcal {A}\)</span>
 be the (frequency) decompositions in subbands of the chunks <span class='mathjax-inline'>\(\hat {\mathbf {A}}\)</span> and <span class='mathjax-inline'>\(\mathbf {A}\)</span>. Let
 </p><div class='mathjax-env mathjax-equation'>\begin{equation} \mathcal {E}=\mathcal {A}-\hat {\mathcal {A}} \end{equation}</div>
 <p><a id='x1-2001r1'></a>
-<!-- l. 79 --></p><p class='indent'>   be the quantization error in the subband domain. Let <span class='mathjax-inline'>\(P_k\)</span> (see Eq. (8) of
-the milestone <a href='https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/'>Perceptual Quantization</a>) be the maximum power that the
-quantization noise can reach in the <span class='mathjax-inline'>\(k\)</span>-th subband before it starts to be
-audible.<span class='footnote-mark'><a href='#fn2x0' id='fn2x0-bk'><sup class='textsuperscript'>2</sup></a></span><a id='x1-2002f2'></a>
+<!-- l. 77 --></p><p class='indent'>   be the quantization error in the subband domain. Let <span class='mathjax-inline'>\(P_k\)</span> (see Eq. (8) of
+the milestone <a href='https://tecnologias-multimedia.github.io/contents/threshold_of_hearing/'>Perceptual Coding Considering the Threshold of Hearing</a>)
+be the maximum power that the quantization noise can reach in the
+<span class='mathjax-inline'>\(k\)</span>-th subband before it starts to be audible (if simultaneous masking is
+considered, use the dynamic ToH produced by <span class='mathjax-inline'>\(\mathbf {A}\)</span> instead of the static
+one).<span class='footnote-mark'><a href='#fn2x0' id='fn2x0-bk'><sup class='textsuperscript'>2</sup></a></span><a id='x1-2002f2'></a>
 Let <span class='mathjax-inline'>\(\mathcal {E}_k\)</span> be the <span class='mathjax-inline'>\(k\)</span>-th subband of <span class='mathjax-inline'>\(\mathcal {E}\)</span>, and <span class='mathjax-inline'>\(\mathcal {E}_k[i]\)</span> its <span class='mathjax-inline'>\(i\)</span>-th coefficient. We define the PDI as
-</p><div class='mathjax-env mathjax-equation'>\begin{equation} \text {PDI} = \frac {1}{N}\sum _{k}\sum _{i} \begin {cases} \mathcal {E}_k[i]^2 &amp; \text {if } \mathcal {E}_k[i]^2 &gt; P_k,\\ 0 &amp; \text {otherwise}. \end {cases} \label {eq:PDI} \end{equation}</div>
+</p><div class='mathjax-env mathjax-equation'>\begin{equation} \text {PDI} = \frac {1}{N}\sum _{k}\sum _{i} \begin {cases} \dfrac {\mathcal {E}_k[i]^2}{P_k} &amp; \text {if } \mathcal {E}_k[i]^2 &gt; P_k,\\[1ex] 0 &amp; \text {otherwise}, \end {cases} \label {eq:PDI} \end{equation}</div>
 <p><a id='x1-2004r2'></a>
-<!-- l. 101 --></p><p class='indent'>   where <span class='mathjax-inline'>\(N\)</span> is the number of coefficients of <span class='mathjax-inline'>\(\mathcal {E}\)</span> (per channel), so that the PDI does not
+<!-- l. 100 --></p><p class='indent'>   where <span class='mathjax-inline'>\(N\)</span> is the number of coefficients of <span class='mathjax-inline'>\(\mathcal {E}\)</span> (per channel), so that the PDI does not
                                                                   
 
                                                                   
-depend on the chunk size. Therefore, if <span class='mathjax-inline'>\(\hat {\mathbf {A}}=\mathbf {A}\)</span>, then <span class='mathjax-inline'>\(\text {PDI}=0\)</span>. And the bigger the audible error, the
-bigger the PDI.
+depend on the chunk size. Notice that the inaudible errors are ignored, and that the
+audible ones are divided by <span class='mathjax-inline'>\(P_k\)</span>, i.e., the same error contributes more to the PDI in those
+subbands where the ear is more sensitive. Therefore, if <span class='mathjax-inline'>\(\hat {\mathbf {A}}=\mathbf {A}\)</span>, then <span class='mathjax-inline'>\(\text {PDI}=0\)</span>. And the bigger the
+audible error, the bigger the PDI.
    
 </p>
    <h4 class='subsectionHead' id='expected-behavior'><span class='titlemark'>2.1   </span>   <a id='x1-30002.1'></a>Expected behavior</h4>
-<!-- l. 109 --><p class='noindent'>The PDI satisfies:
+<!-- l. 110 --><p class='noindent'>The PDI satisfies:
      </p><ol class='enumerate1'>
 <li class='enumerate' id='x1-3002x1'><span class='mathjax-inline'>\(\text {PDI}=0\)</span> when <span class='mathjax-inline'>\(\hat {\mathbf {A}}=\mathbf {A}\)</span> (maximum quality).
      </li>
-<li class='enumerate' id='x1-3004x2'>If no coefficient of <span class='mathjax-inline'>\(\mathcal {E}\)</span> exceeds the ToH, i.e., if <span class='mathjax-inline'>\(\mathcal {E}_k[i]^2\le P_k\)</span> for all <span class='mathjax-inline'>\(k\)</span> and <span class='mathjax-inline'>\(i\)</span> (a perceptually
-     <span class='ecti-1000'>transparent </span>reconstruction), then <span class='mathjax-inline'>\(\text {PDI}=0\)</span>.
+<li class='enumerate' id='x1-3004x2'>If no coefficient of <span class='mathjax-inline'>\(\mathcal {E}\)</span> exceeds the (static or dynamic) ToH, i.e., if <span class='mathjax-inline'>\(\mathcal {E}_k[i]^2\le P_k\)</span> for all <span class='mathjax-inline'>\(k\)</span>
+     and <span class='mathjax-inline'>\(i\)</span> (a perceptually <span class='ecti-1000'>transparent </span>reconstruction), then <span class='mathjax-inline'>\(\text {PDI}=0\)</span>.
      </li>
 <li class='enumerate' id='x1-3006x3'>The  PDI  tends  to  increase  with  the  quantization  step  size,  when  the
      quantization error is perceptible.</li></ol>
@@ -107,18 +109,18 @@ bigger the PDI.
    <h3 class='sectionHead' id='deliverables'><span class='titlemark'>3   </span>   <a id='x1-40003'></a>Deliverables</h3>
    
    <h4 class='subsectionHead' id='a-new-intercom-layer'><span class='titlemark'>3.1   </span>   <a id='x1-50003.1'></a>A new InterCom layer</h4>
-<!-- l. 123 --><p class='noindent'>Write a new InterCom layer, in a Python module named <span class='obeylines-h'><code class='verb'>PDI.py</code></span>, that computes the
+<!-- l. 125 --><p class='noindent'>Write a new InterCom layer, in a Python module named <span class='obeylines-h'><code class='verb'>PDI.py</code></span>, that computes the
 PDI of the played audio (<span class='mathjax-inline'>\(\hat {\mathbf {A}}\)</span>) with respect to the recorded audio (<span class='mathjax-inline'>\(\mathbf {A}\)</span>), and that shows it
 when the parameter <span class='obeylines-h'><code class='verb'>--show_stats</code></span> is used. The layer should satisfy the following
 requirements:
      </p><ol class='enumerate1'>
-<li class='enumerate' id='x1-5002x1'>It must extend the most advanced coding layer that you have developed
-     in  the  previous  milestones  (for  example,  <span class='obeylines-h'><code class='verb'>ToH_WPT_coding.py</code></span>,  or  your
-     <span class='obeylines-h'><code class='verb'>simultaneous_masking.py</code></span>). Following the InterCom conventions, define
-                                                                  
-
-                                                                  
-     two  classes:  <span class='obeylines-h'><code class='verb'>PDI</code></span>,  which  does  not  need  to  add  anything  to  its  parent
+<li class='enumerate' id='x1-5002x1'>It  must  extend  your  <span class='obeylines-h'><code class='verb'>simultaneous_masking.py</code></span>,  and  therefore,  use
+     the  dynamic  ToH.  If  you  have  not  implemented  that  module,  extend
+     the  most  advanced  coding  layer  that  you  have  (for  example,  your
+     <span class='obeylines-h'><code class='verb'>ToH_MDCT_coding.py</code></span>, or <span class='obeylines-h'><code class='verb'>ToH_WPT_coding.py</code></span>), and use the static ToH. In
+     any case, this must be transparent to the user of InterCom, who should not
+     need to specify which ToH is used. Following the InterCom conventions,
+     define two classes: <span class='obeylines-h'><code class='verb'>PDI</code></span>, which does not need to add anything to its parent
      class  (the  PDI  is  only  computed  when  the  statistics  are  shown),  and
      <span class='obeylines-h'><code class='verb'>PDI__verbose</code></span>, which computes and shows the PDI.
      </li>
@@ -133,9 +135,12 @@ requirements:
      <span class='obeylines-h'><code class='verb'>self.received_chunks</code></span> for <span class='mathjax-inline'>\(\hat {\mathbf {A}}\)</span>), and therefore, you must read them before
      calling it, without removing them (using <span class='obeylines-h'><code class='verb'>self.original_chunks[0]</code></span> and
      <span class='obeylines-h'><code class='verb'>self.received_chunks[0]</code></span>,  if  both  queues  are  not  empty;  otherwise,
-     do   not   compute   the   PDI   for   that   chunk).   The   queues   already
-     pair  each  recorded  chunk  with  the  corresponding  played  chunk,  so
-     you  do  not  need  to  align  <span class='mathjax-inline'>\(\mathbf {A}\)</span>  and  <span class='mathjax-inline'>\(\hat {\mathbf {A}}\)</span>.  Override  also  <span class='obeylines-h'><code class='verb'>cycle_feedback()</code></span>,
+     do  not  compute  the  PDI  for  that  chunk).  The  queues  already  pair
+     each  recorded  chunk  with  the  corresponding  played  chunk,  so  you  do
+     not  need  to  align  <span class='mathjax-inline'>\(\mathbf {A}\)</span>  and  <span class='mathjax-inline'>\(\hat {\mathbf {A}}\)</span>.  Compute  <span class='mathjax-inline'>\(\mathcal {E}\)</span>  with  the  same  transform  as
+     the  layer  that  you  extend,  but  do  not  call  its  method  <span class='obeylines-h'><code class='verb'>analyze()</code></span>:
+     it  stores  the  chunks  in  internal  buffers,  and  calling  it  twice  would
+     corrupt   the   transmitted   audio.   Override   also   <span class='obeylines-h'><code class='verb'>cycle_feedback()</code></span>,
      <span class='obeylines-h'><code class='verb'>stats()</code></span>, <span class='obeylines-h'><code class='verb'>first_line()</code></span>, <span class='obeylines-h'><code class='verb'>second_line()</code></span>, <span class='obeylines-h'><code class='verb'>separator()</code></span>, <span class='obeylines-h'><code class='verb'>averages()</code></span>, and
      <span class='obeylines-h'><code class='verb'>print_final_averages()</code></span> to show the PDI (one value per channel) next
      to the RMSE and the SNR.
@@ -149,29 +154,32 @@ requirements:
      floating  point  (for  example,  with  <span class='obeylines-h'><code class='verb'>.astype(np.double)</code></span>,  as  <span class='obeylines-h'><code class='verb'>compute()</code></span>
      does) before computing powers. The sampling frequency, which is needed
      to  know  the  frequency  of  each  subband  (and  therefore,  the  ToH),  is
+                                                                  
+
+                                                                  
      <span class='obeylines-h'><code class='verb'>minimal.args.frames_per_second</code></span>.
      </li>
 <li class='enumerate' id='x1-5008x4'>Notice that <span class='mathjax-inline'>\(\mathbf {A}\)</span> and <span class='mathjax-inline'>\(\hat {\mathbf {A}}\)</span> correspond to the same audio only if InterCom sends
      the chunks to itself, which is the default behavior (the destination address
-     is <span class='obeylines-h'><code class='verb'>localhost</code></span>). Use the parameter <span class='obeylines-h'><code class='verb'>-q</code></span> to control the quantization step size
-     (and therefore, the distortion <span class='mathjax-inline'>\(\mathcal {E}\)</span>), and the parameter <span class='obeylines-h'><code class='verb'>-f</code></span> to use an audio file
-                                                                  
-
-                                                                  
-     instead of the microphone, so that your experiments are reproducible.
+     is <span class='obeylines-h'><code class='verb'>localhost</code></span>). Use the parameter <span class='obeylines-h'><code class='verb'>-q</code></span> to control the quantization step
+     size  (and  therefore,  the  distortion  <span class='mathjax-inline'>\(\mathcal {E}\)</span>),  and  the  parameter  <span class='obeylines-h'><code class='verb'>-f</code></span> to  use  an
+     audio file instead of the microphone. Notice that <span class='obeylines-h'><code class='verb'>-f</code></span> is mandatory in your
+     experiments,  because  <span class='obeylines-h'><code class='verb'>BR_Control_No__verbose</code></span> only  calls  <span class='obeylines-h'><code class='verb'>compute()</code></span>
+     when  the  audio  is  read  from  a  file  (this  also  makes  your  experiments
+     reproducible).
      </li>
 <li class='enumerate' id='x1-5010x5'>The computation of the PDI should not cause interruptions in the audio
      playback. If it is too slow to be computed in the audio callback, compute
      it in a separate thread or process.</li></ol>
    
    <h4 class='subsectionHead' id='notebook'><span class='titlemark'>3.2   </span>   <a id='x1-60003.2'></a>Notebook</h4>
-<!-- l. 181 --><p class='noindent'>Write the layer, explain it, and evaluate it in a notebook named <span class='obeylines-h'><code class='verb'>PDI.ipynb</code></span>. The
+<!-- l. 193 --><p class='noindent'>Write the layer, explain it, and evaluate it in a notebook named <span class='obeylines-h'><code class='verb'>PDI.ipynb</code></span>. The
 module <span class='obeylines-h'><code class='verb'>PDI.py</code></span> must be generated from one of the cells of the notebook, using the
 magic command <span class='obeylines-h'><code class='verb'>%%writefile PDI.py</code></span>. The notebook should include, at
 least:
      </p><ol class='enumerate1'>
-<li class='enumerate' id='x1-6002x1'>A description of the perceptual model used (ToH, subband decomposition,
-     and computation of the PDI).
+<li class='enumerate' id='x1-6002x1'>A  description  of  the  perceptual  model  used  (static  or  dynamic  ToH,
+     subband decomposition, and computation of the PDI).
      </li>
 <li class='enumerate' id='x1-6004x2'>The cell that writes <span class='obeylines-h'><code class='verb'>PDI.py</code></span>.
      </li>
@@ -187,9 +195,6 @@ least:
      (around 3.3 kHz), <span class='mathjax-inline'>\(P_k\approx 0.3\)</span>, and therefore, an error of only one unit is already
      considered audible.
      </li>
-                                                                  
-
-                                                                  
 <li class='enumerate' id='x1-6008x4'>A  comparison  between  the  PDI  and  the  RMSE  (both  are  shown
      by  <span class='obeylines-h'><code class='verb'>--show_stats</code></span>)  for  different  quantization  step  sizes  (<span class='obeylines-h'><code class='verb'>-q</code></span>).  Do  both
      metrics evolve in the same way? Discuss the differences, listening to the
@@ -206,7 +211,7 @@ least:
      files).</li></ol>
    
    <h3 class='sectionHead' id='resources'><span class='titlemark'>4   </span>   <a id='x1-70004'></a>Resources</h3>
-<!-- l. 220 --><p class='noindent'>
+<!-- l. 232 --><p class='noindent'>
      </p><ol class='enumerate1'>
 <li class='enumerate' id='x1-7002x1'><a href='https://www.itu.int/rec/R-REC-BS.1387/en'>Recommendation   ITU-R   BS.1387-2</a>   <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>]</span>:   the   standard   itself,   freely
      downloadable  (in  PDF  and  Word  formats,  and  in  several  languages,
@@ -219,9 +224,6 @@ least:
 <li class='enumerate' id='x1-7004x2'><a href='https://www.itu.int/rec/R-REC-BS.1387-1-200111-S/en'>Conformance test items of PEAQ</a>: a compressed file (available on the page
      of ITU-R BS.1387-1) with 16 pairs of reference and test signals (stereo
      WAV files, sampled at 48 kHz, 16 bits/sample, and already aligned in
-                                                                  
-
-                                                                  
      time and level). Although it is called a “Zip file”, it is actually a RAR
      archive (use, for example, <span class='obeylines-h'><code class='verb'>unrar</code></span> or <span class='obeylines-h'><code class='verb'>7z</code></span> to extract it). Section 7 of Annex 2
      of BS.1387-2 <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>]</span> provides the ODG of each pair, for both the Basic and
@@ -247,6 +249,9 @@ least:
      requires 48 kHz signals and whose maximum score is approximately <span class='mathjax-inline'>\(4.75\)</span>, and
      a speech mode, which requires 16 kHz signals.
      </li>
+                                                                  
+
+                                                                  
 <li class='enumerate' id='x1-7010x5'><a href='https://pypi.org/project/pesq/'>PESQ (Perceptual Evaluation of Speech Quality)</a>: a Python wrapper of
      ITU-T P.862. It only works with speech, sampled at 8 kHz (narrow-band
      mode)  or  16 kHz  (narrow-band  or  wide-band  modes),  and  outputs  a
@@ -257,9 +262,6 @@ least:
      the PESQ algorithm and to evaluate its performance, but it cannot be
      modified, adapted, distributed, or used commercially.
      </li>
-                                                                  
-
-                                                                  
 <li class='enumerate' id='x1-7012x6'><a href='https://librosa.org/'><span class='ectt-1000'>librosa</span></a>: it is not a quality metric, but a library for audio analysis that
      can help you to build your own PDI. For example, <span class='obeylines-h'><code class='verb'>stft</code></span> and <span class='obeylines-h'><code class='verb'>power_to_db</code></span>
      compute spectrograms in dB, <span class='obeylines-h'><code class='verb'>perceptual_weighting</code></span> applies a frequency
@@ -271,7 +273,7 @@ least:
      high frequencies (for example, the A-weighting at 16 kHz is only <span class='mathjax-inline'>\(\approx 8\)</span> dB
      lower than at 3.5 kHz, while the ToH is <span class='mathjax-inline'>\(\approx 70\)</span> dB higher). Notice also that
      <span class='obeylines-h'><code class='verb'>librosa</code></span> does not provide the Bark scale.</li></ol>
-<!-- l. 288 --><p class='noindent'>Notice that the outputs of these tools are not directly comparable with the PDI: in
+<!-- l. 300 --><p class='noindent'>Notice that the outputs of these tools are not directly comparable with the PDI: in
 the PDI, <span class='mathjax-inline'>\(0\)</span> means maximum quality and there is no upper bound, while in the ODG
 and the MOS, the higher the value, the better the quality. Therefore, a negative
 correlation between them and the PDI should be expected. Notice also that, when <span class='mathjax-inline'>\(\mathbf {A}=\hat {\mathbf {A}}\)</span>,
@@ -287,6 +289,9 @@ the ODG of PEAQ is not necessarily exactly <span class='mathjax-inline'>\(0\)</s
  [3]</dt><dd><a id='Xvruiz__HAS'></a>V. González-Ruiz. <a href='https://vicente-gonzalez-ruiz.github.io/human_auditory_system/'>The Human Auditory System</a>. Online.
    </dd><dt>
  [4]</dt><dd><a id='XITU-R_BS1387'></a>ITU-R.      <a href='https://www.itu.int/rec/R-REC-BS.1387/en'>Recommendation  ITU-R  BS.1387-2:  Method  for  Objective
+                                                                  
+
+                                                                  
    Measurements of Perceived Audio Quality</a>. International Telecommunication
    Union, Radiocommunication Sector, May 2023.
    </dd><dt>
@@ -299,14 +304,11 @@ the ODG of PEAQ is not necessarily exactly <span class='mathjax-inline'>\(0\)</s
  [6]</dt><dd><a id='XW-temporal_masking'></a>Wikipedia, The Free Encyclopedia. <a href='https://en.wikipedia.org/wiki/Auditory_masking#Temporal_masking'>Auditory Masking: Temporal Masking</a>.
    Online.
    </dd></dl></section>
-                                                                  
-
-                                                                  
    <div class='footnotes'><aside class='footnotetext' role='doc-footnote'>
 <!-- l. 49 --><p class='noindent'><a id='x1-1006x1'></a><span class='footnote-mark'><a href='#fn1x0-bk' id='fn1x0'><sup class='textsuperscript'>1</sup></a></span><span class='ecrm-0800'>A feature is a unidimensional psychoacoustic degradation metric, such as the distortion,
 noise, modulation change, bandwidth loss, ...</span></p></aside> 
  <aside class='footnotetext' role='doc-footnote'>
-<!-- l. 90 --><p class='noindent'><a id='x1-2003x2'></a><span class='footnote-mark'><a href='#fn2x0-bk' id='fn2x0'><sup class='textsuperscript'>2</sup></a></span><span class='ecrm-0800'>The ToH is expressed in dB SPL (Sound Pressure Level), while the samples are digital values
+<!-- l. 89 --><p class='noindent'><a id='x1-2003x2'></a><span class='footnote-mark'><a href='#fn2x0-bk' id='fn2x0'><sup class='textsuperscript'>2</sup></a></span><span class='ecrm-0800'>The ToH is expressed in dB SPL (Sound Pressure Level), while the samples are digital values
 without an acoustic level. Using </span><span class='mathjax-inline'>\(P_k\) </span><span class='ecrm-0800'>directly with </span><span class='ectt-0800'>np.int16 </span><span class='ecrm-0800'>samples (and an orthonormal transform) is
 equivalent to assuming that a full-scale sinusoid is reproduced at </span><span class='mathjax-inline'>\(10\log _{10}(32767^2/2)\approx 87\)</span><span class='ecrm-0800'> dB SPL. The louder the playback
 level, the more audible the noise.</span></p></aside> 
