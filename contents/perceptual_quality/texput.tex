@@ -101,7 +101,15 @@ where $N$ is the number of coefficients of $\mathcal{E}$ (per channel),
 so that the PDI does not depend on the chunk size. Notice that the
 inaudible errors are ignored, and that the audible ones are divided by
 $P_k$, i.e., the same error contributes more to the PDI in those
-subbands where the ear is more sensitive. Therefore, if $\hat{\mathbf{A}}=\mathbf{A}$, then
+subbands where the ear is more
+sensitive.\footnote{Although the ToH is expressed in dB, it is not
+  necessary to express the error in dB, because $P_k=10^{T(f_k)/10}$
+  has already been converted to a (linear) power, as
+  $\mathcal{E}_k[i]^2$. Comparing both values in dB, i.e., checking
+  whether $10\log_{10}\mathcal{E}_k[i]^2 > T(f_k)$, is equivalent, but
+  the logarithm is not defined when the error is $0$. What would be
+  incorrect is to compare $\mathcal{E}_k[i]^2$ with $T(f_k)$.}
+Therefore, if $\hat{\mathbf{A}}=\mathbf{A}$, then
 $\text{PDI}=0$. And the bigger the audible error, the bigger the PDI.
 
 

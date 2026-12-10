@@ -85,18 +85,19 @@ one).<span class='footnote-mark'><a href='#fn2x0' id='fn2x0-bk'><sup class='text
 Let <span class='mathjax-inline'>\(\mathcal {E}_k\)</span> be the <span class='mathjax-inline'>\(k\)</span>-th subband of <span class='mathjax-inline'>\(\mathcal {E}\)</span>, and <span class='mathjax-inline'>\(\mathcal {E}_k[i]\)</span> its <span class='mathjax-inline'>\(i\)</span>-th coefficient. We define the PDI as
 </p><div class='mathjax-env mathjax-equation'>\begin{equation} \text {PDI} = \frac {1}{N}\sum _{k}\sum _{i} \begin {cases} \dfrac {\mathcal {E}_k[i]^2}{P_k} &amp; \text {if } \mathcal {E}_k[i]^2 &gt; P_k,\\[1ex] 0 &amp; \text {otherwise}, \end {cases} \label {eq:PDI} \end{equation}</div>
 <p><a id='x1-2004r2'></a>
-<!-- l. 100 --></p><p class='indent'>   where <span class='mathjax-inline'>\(N\)</span> is the number of coefficients of <span class='mathjax-inline'>\(\mathcal {E}\)</span> (per channel), so that the PDI does not
+<!-- l. 100 --></p><p class='indent'>   where <span class='mathjax-inline'>\(N\)</span> is the number of coefficients of <span class='mathjax-inline'>\(\mathcal {E}\)</span> (per channel), so that the PDI
                                                                   
 
                                                                   
-depend on the chunk size. Notice that the inaudible errors are ignored, and that the
-audible ones are divided by <span class='mathjax-inline'>\(P_k\)</span>, i.e., the same error contributes more to the PDI in those
-subbands where the ear is more sensitive. Therefore, if <span class='mathjax-inline'>\(\hat {\mathbf {A}}=\mathbf {A}\)</span>, then <span class='mathjax-inline'>\(\text {PDI}=0\)</span>. And the bigger the
-audible error, the bigger the PDI.
+does not depend on the chunk size. Notice that the inaudible errors are
+ignored, and that the audible ones are divided by <span class='mathjax-inline'>\(P_k\)</span>, i.e., the same error
+contributes more to the PDI in those subbands where the ear is more
+sensitive.<span class='footnote-mark'><a href='#fn3x0' id='fn3x0-bk'><sup class='textsuperscript'>3</sup></a></span><a id='x1-2005f3'></a>
+Therefore, if <span class='mathjax-inline'>\(\hat {\mathbf {A}}=\mathbf {A}\)</span>, then <span class='mathjax-inline'>\(\text {PDI}=0\)</span>. And the bigger the audible error, the bigger the PDI.
    
 </p>
    <h4 class='subsectionHead' id='expected-behavior'><span class='titlemark'>2.1   </span>   <a id='x1-30002.1'></a>Expected behavior</h4>
-<!-- l. 110 --><p class='noindent'>The PDI must satisfy that:
+<!-- l. 118 --><p class='noindent'>The PDI must satisfy that:
      </p><ol class='enumerate1'>
 <li class='enumerate' id='x1-3002x1'><span class='mathjax-inline'>\(\text {PDI}=0\)</span> when <span class='mathjax-inline'>\(\hat {\mathbf {A}}=\mathbf {A}\)</span> (maximum quality).
      </li>
@@ -109,7 +110,7 @@ audible error, the bigger the PDI.
    <h3 class='sectionHead' id='deliverables'><span class='titlemark'>3   </span>   <a id='x1-40003'></a>Deliverables</h3>
    
    <h4 class='subsectionHead' id='a-new-intercom-layer'><span class='titlemark'>3.1   </span>   <a id='x1-50003.1'></a>A new InterCom layer</h4>
-<!-- l. 125 --><p class='noindent'>Write a new InterCom layer, in a Python module named <span class='obeylines-h'><code class='verb'>PDI.py</code></span>, that computes the
+<!-- l. 133 --><p class='noindent'>Write a new InterCom layer, in a Python module named <span class='obeylines-h'><code class='verb'>PDI.py</code></span>, that computes the
 PDI of the played audio (<span class='mathjax-inline'>\(\hat {\mathbf {A}}\)</span>) with respect to the recorded audio (<span class='mathjax-inline'>\(\mathbf {A}\)</span>), and that shows it
 when the parameter <span class='obeylines-h'><code class='verb'>--show_stats</code></span> is used. The layer should satisfy the following
 requirements:
@@ -173,7 +174,7 @@ requirements:
      it in a separate thread or process.</li></ol>
    
    <h4 class='subsectionHead' id='notebook'><span class='titlemark'>3.2   </span>   <a id='x1-60003.2'></a>Notebook</h4>
-<!-- l. 193 --><p class='noindent'>Write the layer, explain it, and evaluate it in a notebook named <span class='obeylines-h'><code class='verb'>PDI.ipynb</code></span>. The
+<!-- l. 201 --><p class='noindent'>Write the layer, explain it, and evaluate it in a notebook named <span class='obeylines-h'><code class='verb'>PDI.ipynb</code></span>. The
 module <span class='obeylines-h'><code class='verb'>PDI.py</code></span> must be generated from one of the cells of the notebook, using the
 magic command <span class='obeylines-h'><code class='verb'>%%writefile PDI.py</code></span>. The notebook should include, at
 least:
@@ -211,7 +212,7 @@ least:
      files).</li></ol>
    
    <h3 class='sectionHead' id='resources'><span class='titlemark'>4   </span>   <a id='x1-70004'></a>Resources</h3>
-<!-- l. 232 --><p class='noindent'>
+<!-- l. 240 --><p class='noindent'>
      </p><ol class='enumerate1'>
 <li class='enumerate' id='x1-7002x1'><a href='https://www.itu.int/rec/R-REC-BS.1387/en'>Recommendation   ITU-R   BS.1387-2</a>   <span class='cite'>[<a href='#XITU-R_BS1387'>4</a>]</span>:   the   standard   itself,   freely
      downloadable  (in  PDF  and  Word  formats,  and  in  several  languages,
@@ -273,7 +274,7 @@ least:
      high frequencies (for example, the A-weighting at 16 kHz is only <span class='mathjax-inline'>\(\approx 8\)</span> dB
      lower than at 3.5 kHz, while the ToH is <span class='mathjax-inline'>\(\approx 70\)</span> dB higher). Notice also that
      <span class='obeylines-h'><code class='verb'>librosa</code></span> does not provide the Bark scale.</li></ol>
-<!-- l. 300 --><p class='noindent'>Notice that the outputs of these tools are not directly comparable with the PDI: in
+<!-- l. 308 --><p class='noindent'>Notice that the outputs of these tools are not directly comparable with the PDI: in
 the PDI, <span class='mathjax-inline'>\(0\)</span> means maximum quality and there is no upper bound, while in the ODG
 and the MOS, the higher the value, the better the quality. Therefore, a negative
 correlation between them and the PDI should be expected. Notice also that, when <span class='mathjax-inline'>\(\mathbf {A}=\hat {\mathbf {A}}\)</span>,
@@ -312,7 +313,12 @@ noise, modulation change, bandwidth loss, ...</span></p></aside>
 without an acoustic level. Using </span><span class='mathjax-inline'>\(P_k\) </span><span class='ecrm-0800'>directly with </span><span class='ectt-0800'>np.int16 </span><span class='ecrm-0800'>samples (and an orthonormal transform) is
 equivalent to assuming that a full-scale sinusoid is reproduced at </span><span class='mathjax-inline'>\(10\log _{10}(32767^2/2)\approx 87\)</span><span class='ecrm-0800'> dB SPL. The louder the playback
 level, the more audible the noise.</span></p></aside> 
-                                                                              </div>
+ <aside class='footnotetext' role='doc-footnote'>
+<!-- l. 111 --><p class='noindent'><a id='x1-2006x2'></a><span class='footnote-mark'><a href='#fn3x0-bk' id='fn3x0'><sup class='textsuperscript'>3</sup></a></span><span class='ecrm-0800'>Although the ToH is expressed in dB, it is not necessary to express the error in dB, because </span><span class='mathjax-inline'>\(P_k=10^{T(f_k)/10}\) </span><span class='ecrm-0800'>has
+already been converted to a (linear) power, as </span><span class='mathjax-inline'>\(\mathcal {E}_k[i]^2\)</span><span class='ecrm-0800'>. Comparing both values in dB, i.e., checking whether
+</span><span class='mathjax-inline'>\(10\log _{10}\mathcal {E}_k[i]^2 &gt; T(f_k)\)</span><span class='ecrm-0800'>, is equivalent, but the logarithm is not defined when the error is </span><span class='mathjax-inline'>\(0\)</span><span class='ecrm-0800'>. What would be incorrect is to
+compare </span><span class='mathjax-inline'>\(\mathcal {E}_k[i]^2\) </span><span class='ecrm-0800'>with </span><span class='mathjax-inline'>\(T(f_k)\)</span><span class='ecrm-0800'>.</span></p></aside> 
+                                                                                                     </div>
  
 </body> 
 </html>
